@@ -324,7 +324,7 @@ export const ELEVATION_GAUGE = {
     },
     {
       id: "success",
-      minRatio: 1.75,
+      minRatio: 1.5,
       points: 1,
       beneficiary: "main",
       label: "Réussite",

@@ -164,7 +164,7 @@ const ELEVATION_GAUGE = {
   // Paliers en % de l'objectif (minRatio inclus), du plus haut au plus bas
   tiers: [
     { id: 'critical_success', minRatio: 2, points: 2, beneficiary: 'main' },
-    { id: 'success', minRatio: 1.75, points: 1, beneficiary: 'main' },
+    { id: 'success', minRatio: 1.5, points: 1, beneficiary: 'main' },
     { id: 'neutral', minRatio: 1, points: 0, beneficiary: null },
     { id: 'failure', minRatio: 0.75, points: 1, beneficiary: 'eliminated' },
     { id: 'critical_failure', minRatio: 0, points: 2, beneficiary: 'eliminated' }
