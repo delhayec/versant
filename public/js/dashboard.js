@@ -774,16 +774,12 @@ function renderJokers() {
   const grid = document.getElementById('jokersGrid');
   if (!grid || !currentUser) return;
 
-  // Si le joueur est éliminé, afficher un message et désactiver tous les jokers
-  if (isPlayerEliminated) {
-    grid.innerHTML = `
-      <div style="grid-column: 1 / -1; text-align: center; padding: 24px; color: rgba(255,255,255,0.5);">
-        <div style="font-size: 0.9rem;">Les joueurs éliminés ne peuvent pas utiliser de jokers.</div>
-        ${isViewingOther() ? '' : `<div style="font-size: 0.8rem; margin-top: 8px; color: rgba(255,255,255,0.3);">Concentre-toi sur le challenge des éliminés et tes bonus éphémères !</div>`}
-      </div>
-    `;
-    return;
-  }
+  // Joueur éliminé : ses jokers restants restent visibles, mais grisés
+  // (un éliminé ne peut plus les jouer)
+  const elimNote = isPlayerEliminated ? `
+      <div class="jokers-elim-note" style="grid-column: 1 / -1; text-align: center; padding: 8px 0 4px; color: rgba(255,255,255,0.5); font-size: 0.9rem;">
+        Les joueurs éliminés ne peuvent plus jouer de jokers.${isViewingOther() ? '' : ' Concentre-toi sur le challenge des éliminés et tes bonus éphémères !'}
+      </div>` : '';
 
   const jokerStock = getJokerStock(currentUser.id);
   const currentRound = getCurrentRound();
@@ -800,7 +796,7 @@ function renderJokers() {
   const jokersLocked = (() => {
     try { return !mechanicActive('jokers', getSeasonNumber(new Date())); } catch { return false; }
   })();
-  grid.innerHTML = Object.entries(JOKER_TYPES).map(([id, joker]) => {
+  grid.innerHTML = elimNote + Object.entries(JOKER_TYPES).map(([id, joker]) => {
     const count = jokerStock[id] || 0;
     const isPending = pendingJokers.some(j => j.joker_id === id);
     const isAvailable = count > 0 && !isPending;
@@ -813,7 +809,11 @@ const isDisabledByTeam = isTeamMode && id === 'bouclier';
     let statusText = 'Épuisé';
     let statusIcon = picto('refuse', '✗');
 
-    if (jokersLocked) {
+    if (isPlayerEliminated) {
+      statusClass = 'disabled-nobonus';
+      statusText = count > 0 ? `restant${count > 1 ? 's' : ''}` : 'Épuisé';
+      statusIcon = count > 0 ? count : '';
+    } else if (jokersLocked) {
       statusClass = 'disabled-nobonus';
       statusText = lockedFrom ? `Débloqué à la saison ${lockedFrom}` : 'Pas de jokers dans cette ligue';
       statusIcon = '';
@@ -848,7 +848,7 @@ const isDisabledByTeam = isTeamMode && id === 'bouclier';
   }).join('');
 
   // Event listeners pour les jokers disponibles (mais pas pour le bouclier en team)
-  if (isViewingOther()) return;   // fiche d'un autre joueur : lecture seule
+  if (isViewingOther() || isPlayerEliminated) return;   // lecture seule
   grid.querySelectorAll('.joker-card.available').forEach(card => {
     card.onclick = () => {
       const jokerId = card.dataset.joker;

@@ -347,3 +347,4 @@ html.da-view-other :is(#leagueSection, #bonusSection) { display: none !important
 html.da-view-other .joker-card { cursor: default; }
 /* Sous Brouillard : ni D+ ni activités, seul le joueur les voit */
 html.da-view-fogged .dashboard-card:is(:has(#totalElevation), :has(#activitiesList)) { display: none !important; }
+html.da-view-other .dashboard-card:has(#jokersGrid) > p { display: none; }
