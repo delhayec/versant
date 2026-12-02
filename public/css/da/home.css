@@ -1837,3 +1837,58 @@ html.da-atelier .history-row-joker { width: 40px; height: 40px; }
   html.da-atelier :is(.active-joker-item, .history-jokers) .picto { width: 38px; height: 38px; }
   html.da-atelier .history-row-joker { width: 36px; height: 36px; }
 }
+
+/* Historique sur téléphone : pas la place pour les effets des jokers et
+   bonus dans les lignes du classement ; les dessins des listes « Jokers : »
+   et « Bonus éphémères : » restent, à la taille du texte */
+@media (max-width: 600px) {
+  html.da-atelier .history-ranking-row :is(.history-row-jokers, .bonus-tag, .elevation-bonuses) { display: none; }
+  html.da-atelier :is(.history-jokers, .history-bonuses) .picto { width: 24px; height: 24px; margin: -4px 0; }
+}
+
+/* Brouillard : le D+ du joueur est caché, un nuage et un point d'interrogation à la place */
+html.da-atelier .da-fog { display: inline-flex; align-items: center; gap: 4px; color: var(--sub); font: 700 16px/1 var(--f-mono); }
+html.da-atelier .da-fog .picto { width: 30px; height: 30px; }
+
+/* Simulateur des effets : tableau serré, comme celui des paliers de la jauge.
+   Une ligne par joueur, même sur téléphone (plus de cartes empilées). */
+html.da-atelier .sim-banner { margin: 0 0 6px; padding: 0 0 6px; font-size: 11px; letter-spacing: 0.04em; line-height: 1.4; }
+html.da-atelier .sim-table,
+html.da-atelier .sim-table tbody { display: table-row-group; }
+html.da-atelier .sim-table { display: table; width: 100%; margin: 0; border-collapse: collapse; font-size: 13px; }
+html.da-atelier .sim-table thead { display: table-header-group; }
+html.da-atelier .sim-table tr { display: table-row; margin: 0; padding: 0; border: 0; border-radius: 0; }
+html.da-atelier .sim-table :is(th, td) { display: table-cell; width: auto; padding: 4px 6px; vertical-align: middle; text-align: left; border: 0; border-bottom: var(--row-rule); }
+html.da-atelier .sim-table thead th { padding-top: 6px; padding-bottom: 6px; font-size: 10px; border-bottom: 1.5px solid var(--ink); }
+html.da-atelier .sim-table tbody tr:last-child td { border-bottom: 0; }
+html.da-atelier .sim-pos { white-space: nowrap; width: 1%; }
+html.da-atelier .sim-pos-final { font-size: 14px; }
+html.da-atelier .sim-mvt { margin-left: 4px; font-size: 11px; }
+html.da-atelier .sim-mvt-same { display: none; }
+html.da-atelier .sim-name { font-weight: 600; white-space: nowrap; }
+html.da-atelier .sim-elev { white-space: nowrap; text-align: right; }
+html.da-atelier .sim-elev-final { font-size: 13px; }
+html.da-atelier .sim-delta { display: block; font: 500 11px/1.2 var(--f-mono); }
+html.da-atelier .sim-effects { font-size: 12px; color: var(--sub); }
+html.da-atelier .sim-effect { display: flex; align-items: center; gap: 4px; padding: 1px 0; margin: 0; background: none; border: 0; }
+html.da-atelier .sim-eff-icon .picto { width: 22px; height: 22px; vertical-align: middle; }
+html.da-atelier .sim-eff-text { flex: 1; line-height: 1.25; }
+html.da-atelier :is(.sim-eff-gain, .sim-eff-loss) { font: 600 11px/1 var(--f-mono); white-space: nowrap; }
+@media (max-width: 600px) {
+  /* téléphone : le dessin et le montant seulement, le texte de l'effet au survol */
+  html.da-atelier .sim-table { font-size: 12px; table-layout: fixed; }
+  html.da-atelier .sim-table th:nth-child(1) { width: 46px; }
+  html.da-atelier .sim-table th:nth-child(3) { width: 78px; }
+  html.da-atelier .sim-table th:nth-child(4) { width: 92px; }
+  html.da-atelier .sim-name { white-space: normal; overflow-wrap: anywhere; }
+  html.da-atelier .sim-table :is(th, td) { padding: 4px 3px; }
+  html.da-atelier .sim-eff-text { display: none; }
+  html.da-atelier .sim-effects { white-space: normal; }
+  html.da-atelier .sim-effect { white-space: nowrap; }
+  html.da-atelier .sim-effect { display: inline-flex; margin-right: 6px; }
+  html.da-atelier .sim-eff-icon .picto { width: 20px; height: 20px; }
+}
+
+/* Classement général : le nom mène à la fiche du joueur (jokers restants) */
+html.da-atelier .da-athlete-link { color: inherit; text-decoration: none; }
+html.da-atelier .da-athlete-link:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }

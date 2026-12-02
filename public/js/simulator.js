@@ -17,7 +17,7 @@
 import { getRoundDates, getParticipantById, getSeasonType, getSeasonNumber } from './config.js';
 import { filterByPeriod, calculateRanking } from './standings-engine.js';
 import { applyJokerEffects, getActiveJokersForRound, getBonusesUsedInRound } from './jokers.js';
-import { formatElevation } from './ui.js?v=20261124e';
+import { formatElevation } from './ui.js?v=20261202a';
 import { picto, animalIcon } from './pictos.js?v=20261119a';
 import * as H from './da-hand.js?v=20261118a';
 
@@ -204,12 +204,12 @@ function effectsHTML(effects) {
       : e.amount < 0
       ? `<span class="sim-eff-loss">−${formatElevation(Math.abs(e.amount), false)}</span>`
       : '';
-    return `<div class="sim-effect">
+    return `<div class="sim-effect" title="${String(e.text).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;')}">
       <span class="sim-eff-icon">${e.picto ? picto(e.picto, e.icon) : e.icon}</span>
       <span class="sim-eff-text">${e.text}</span>
       ${amountStr}
     </div>`;
-  }).join('');
+  }).join(' ');   // espace : sur téléphone, les effets peuvent passer à la ligne
 }
 
 function deltaElev(raw, final) {
@@ -239,7 +239,7 @@ function renderIndividualHTML(sim) {
   return `
     <table class="sim-table">
       <thead>
-        <tr><th>Pos.</th><th>Joueur</th><th>D+ final</th><th>Effets appliqués</th></tr>
+        <tr><th>Pos.</th><th>Joueur</th><th>D+ final</th><th>Effets</th></tr>
       </thead>
       <tbody>${rowsHTML}</tbody>
     </table>

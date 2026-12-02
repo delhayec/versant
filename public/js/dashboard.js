@@ -24,13 +24,17 @@ import { picto, medal } from './pictos.js?v=20261119a';
 import { cleanActivities, computeAthleteStats, athletePodiums } from './achievements.js?v=20261123b';
 import { calculateYearlyStandings } from './standings-engine.js';
 import { motifClass } from './motifs.js';
-import { formatDate, formatElevation } from './ui.js?v=20261124e';
+import { formatDate, formatElevation } from './ui.js?v=20261202a';
 
 const API_BASE = '/api';
 const LEAGUE_ID = CHALLENGE_CONFIG.leagueId;
 const INITIAL_JOKER_STOCK = 2;
 
 let currentUser = null;
+// Fiche d'un autre joueur (dashboard.html?athlete=ID, depuis le classement
+// général) : lecture seule, sans bonus ni ligue ni action.
+const VIEW_ATHLETE_ID = new URLSearchParams(location.search).get('athlete');
+const isViewingOther = () => !!VIEW_ATHLETE_ID && VIEW_ATHLETE_ID !== String(getCurrentUserId() || '');
 let allActivities = [];
 let jokerUsageCache = [];
 let bonusData = null; // Bonus éphémère du joueur
@@ -174,7 +178,8 @@ async function loadCurrentUser() {
     if (!res.ok) throw new Error('Erreur chargement');
 
     const athletes = await res.json();
-    currentUser = athletes.find(a => String(a.id) === String(athleteId));
+    const shownId = isViewingOther() ? VIEW_ATHLETE_ID : athleteId;
+    currentUser = athletes.find(a => String(a.id) === String(shownId));
 
     if (!currentUser) {
       throw new Error('Athlète non trouvé');
@@ -774,7 +779,7 @@ function renderJokers() {
     grid.innerHTML = `
       <div style="grid-column: 1 / -1; text-align: center; padding: 24px; color: rgba(255,255,255,0.5);">
         <div style="font-size: 0.9rem;">Les joueurs éliminés ne peuvent pas utiliser de jokers.</div>
-        <div style="font-size: 0.8rem; margin-top: 8px; color: rgba(255,255,255,0.3);">Concentre-toi sur le challenge des éliminés et tes bonus éphémères !</div>
+        ${isViewingOther() ? '' : `<div style="font-size: 0.8rem; margin-top: 8px; color: rgba(255,255,255,0.3);">Concentre-toi sur le challenge des éliminés et tes bonus éphémères !</div>`}
       </div>
     `;
     return;
@@ -843,6 +848,7 @@ const isDisabledByTeam = isTeamMode && id === 'bouclier';
   }).join('');
 
   // Event listeners pour les jokers disponibles (mais pas pour le bouclier en team)
+  if (isViewingOther()) return;   // fiche d'un autre joueur : lecture seule
   grid.querySelectorAll('.joker-card.available').forEach(card => {
     card.onclick = () => {
       const jokerId = card.dataset.joker;
@@ -1501,10 +1507,58 @@ function showNotification(message, type = 'info') {
 // ============================================
 // INITIALISATION
 // ============================================
+/**
+ * Brouillard actif (bonus de saison) : son D+ ne se montre qu'à lui.
+ * Lu dans la liste publique des bonus, comme l'accueil.
+ */
+async function isFoggedAthlete(athleteId) {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE}/bonuses/all`);
+    if (!res.ok) return true;   // dans le doute, on ne montre pas le D+
+    const list = await res.json();
+    return (Array.isArray(list) ? list : []).some(b => String(b.athlete_id) === String(athleteId)
+      && b.bonus_id === 'brouillard' && ['active', 'chosen', 'used'].includes(b.status));
+  } catch { return true; }
+}
+
+/** Fiche d'un autre joueur : titres à la troisième personne, sections privées retirées. */
+async function initAthleteView() {
+  document.documentElement.classList.add('da-view-other');
+  await loadActivities();
+  await loadJokersFromServer();
+  await loadRoundConfigs();
+  if (!currentUser) return;
+  const name = String(currentUser.name);
+  document.title = `${name} · Versant`;
+  const title = document.querySelector('.dashboard-title');
+  if (title) title.textContent = 'Fiche joueur';
+  const thirdPerson = () => document.querySelectorAll('.card-title').forEach(t => {
+    const walk = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      n.textContent = n.textContent.replace(/(^|\s)Mes(?=\s)/, '$1Ses').replace(/(^|\s)Mon(?=\s)/, '$1Son');
+    }
+  });
+  thirdPerson();
+  setTimeout(thirdPerson, 600);   // la DA réécrit certains titres au chargement
+  const fogged = await isFoggedAthlete(currentUser.id);
+  renderHeader();
+  if (fogged) {
+    document.documentElement.classList.add('da-view-fogged');
+  } else {
+    await renderStats();
+    renderActivities();
+  }
+  renderCurrentRound();
+  if (fogged) { isPlayerEliminated = true; }   // un joueur sous Brouillard est un éliminé
+  renderJokers();
+  await renderAchievements();
+}
+
 async function init() {
   try {
     await loadSeasonPlanning();
     await loadCurrentUser();
+    if (isViewingOther()) { await initAthleteView(); return; }
     await loadActivities();
     await loadJokersFromServer();
     await loadBonusFromServer();

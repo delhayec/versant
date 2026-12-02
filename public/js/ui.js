@@ -499,7 +499,7 @@ export function renderRanking(container, data) {
   };
   // R4 règle des 0 m : à partir du jour 3, au moins 2 joueurs sans bouclier
   // encore à 0 m (ils seraient tous éliminés). Sur la ligne de coupe.
-  const zeros = ranking.filter(e => e.totalElevation === 0 && !e.isProtected);
+  const zeros = ranking.filter(e => e.totalElevation === 0 && !e.jokerEffects?.hasShield);
   const zeroAlert = zeros.length >= 2 && currentRoundNumber >= CHALLENGE_CONFIG.zeroElevationRuleFromRound
     && getDayInRound(new Date(), currentRoundNumber) >= 3
     ? `${zeros.length} à 0 m : ils sautent tous !` : '';

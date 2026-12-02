@@ -38,7 +38,7 @@ import {
   showContextMenu, hideContextMenu, showTargetSelectionModal,
   renderElevationGauge, renderElevationGaugeHistory,
   renderAthleteActivitiesPanel, renderRoundNotes, deltaBadge, newShine
-} from './ui.js?v=20261124e';
+} from './ui.js?v=20261202a';
 
 import { getCurrentDate, setSimulatedDate } from './demo.js';
 
@@ -85,7 +85,7 @@ import {
   getEliminatedActivities
 } from './standings-engine.js';
 
-import { toggleSimulator } from './simulator.js';
+import { toggleSimulator } from './simulator.js?v=20261202a';
 import { picto, medal as medalPicto, animalIcon } from './pictos.js?v=20261119a';
 import { motifClass } from './motifs.js';
 import * as H from './da-hand.js?v=20261118a';
@@ -670,12 +670,17 @@ async function renderAll() {
       const zeroPlayers = ranking.filter(e => !e.jokerEffects?.hasShield && (e.totalElevation || 0) === 0);
       const zeroRule = currentRoundNumber >= CHALLENGE_CONFIG.zeroElevationRuleFromRound
         && zeroPlayers.length >= 2 && !isFinaleRoundEffective(currentRoundNumber);
+      // Comme le moteur : les joueurs à bouclier sont mis de côté, puis les
+      // elimCount derniers des AUTRES sont éliminés. La coupe remonte donc
+      // d'autant de places qu'il y a de boucliers en dessous.
+      const eligible = ranking.filter(e => !e.jokerEffects?.hasShield);
+      const doomed = zeroRule ? zeroPlayers : (elimCount > 0 ? eligible.slice(-elimCount) : []);
+      const doomedIds = new Set(doomed.map(e => String(e.participant.id)));
+      ranking.forEach(e => { e.isInDangerZone = doomedIds.has(String(e.participant.id)); e.isProtected = false; });
+      // « Protégé » : un bouclier sous la ligne de coupe (sans lui, il sautait)
+      const firstDanger = ranking.findIndex(e => e.isInDangerZone);
       ranking.forEach((e, i) => {
-        e.isInDangerZone = zeroRule ? (e.totalElevation || 0) === 0 : i >= ranking.length - elimCount;
-        if (e.jokerEffects?.hasShield && e.isInDangerZone) {
-          e.isProtected = true;
-          e.isInDangerZone = false;
-        }
+        if (e.jokerEffects?.hasShield && firstDanger >= 0 && i > firstDanger) e.isProtected = true;
       });
 
       // Calculer le rescapé du round précédent (depuis frozen results)
@@ -1266,13 +1271,21 @@ function renderEliminatedChallenge(container) {
     }
   });
 
+  // Brouillard (bonus de saison) : D+ caché jusqu'à la fin de la saison, le
+  // joueur apparaît dernier pour tous. La révélation se fait dans l'historique
+  // (classement final de la saison), qui garde les vrais chiffres.
+  const fogged = id => (bonusEffectsByAthlete[id]?.details || []).some(d => d.type === 'brouillard');
+  const byFogThenElevation = (a, b) => (fogged(a.participant.id) - fogged(b.participant.id)) || (b.totalElevation - a.totalElevation);
+
   // Re-trier et re-assigner les positions après application des bonus
-  ranking.sort((a, b) => b.totalElevation - a.totalElevation);
+  ranking.sort(byFogThenElevation);
   ranking.forEach((e, i) => {
+    e.fogged = fogged(e.participant.id);
     e.position = i + 1;
     e.points = getEliminatedChallengePoints(e.position, eliminatedChallengeRosterSize(eliminatedList));
   });
-  daNotes.elim = ranking;
+  // Notes manuscrites : jamais d'écart calculé avec un D+ caché
+  daNotes.elim = ranking.filter(e => !e.fogged);
 
   // DA : places gagnées / perdues depuis minuit (même calcul, activités
   // coupées à 00 h, mêmes bonus). Présentation seule.
@@ -1285,7 +1298,7 @@ function renderEliminatedChallenge(container) {
       const fx = bonusEffectsByAthlete[e.participant.id];
       if (fx && fx.gained !== fx.lost) e.totalElevation = Math.max(0, e.totalElevation + fx.gained - fx.lost);
     });
-    r0.sort((a, b) => b.totalElevation - a.totalElevation);
+    r0.sort(byFogThenElevation);
     elimStartRanks = Object.fromEntries(r0.map((e, i) => [String(e.participant.id), i + 1]));
   }
 
@@ -1343,12 +1356,14 @@ function renderEliminatedChallenge(container) {
         <div class="athlete-info">
           <span class="athlete-name">${e.participant.name} ${bonusBadge}</span>
           <span class="athlete-status eliminated">${e.daysSinceElimination}j depuis élim.</span>
-          ${deltaBadge(elimStartRanks, e.participant.id, e.position)}
+          ${e.fogged ? '' : deltaBadge(elimStartRanks, e.participant.id, e.position)}
         </div>
       </div>
-      <div class="ranking-elevation">
-        ${formatElevation(e.totalElevation, false)} <span class="elevation-unit">m</span>
-        ${bonusPills ? `<div class="elevation-bonuses">${bonusPills}</div>` : ''}
+      <div class="ranking-elevation${e.fogged ? ' is-fogged' : ''}">
+        ${e.fogged
+          ? `<span class="da-fog" title="D+ masqué par le Brouillard jusqu'à la fin de la saison">${picto('brouillard', '🌫️', 'Brouillard')} ?</span>`
+          : `${formatElevation(e.totalElevation, false)} <span class="elevation-unit">m</span>
+        ${bonusPills ? `<div class="elevation-bonuses">${bonusPills}</div>` : ''}`}
       </div>
       <div class="ranking-round">R${e.eliminatedRound}</div>
       <div class="ranking-points"><span class="points-badge">${e.points} pts</span></div>
@@ -1511,7 +1526,7 @@ function renderFinalStandings(container) {
       <div class="standings-rank">${e.rank}</div>
       <div class="standings-athlete">
         <div class="athlete-avatar-small ${motifClass(e.participant.id)}" style="background:linear-gradient(135deg,${getAthleteColor(e.participant.id)},${getAthleteColor(e.participant.id)}88)"><span class="da-initials">${getAthleteInitials(e.participant.id)}</span></div>
-        <span>${e.participant.name}</span>${wins}${statusBadge}${deltaBadge(standingsRef, e.participant.id, e.rank, refLabel)}
+        <span><a class="da-athlete-link" href="dashboard.html${isMe ? '' : `?athlete=${encodeURIComponent(e.participant.id)}`}" title="Voir la fiche de ${String(e.participant.name).replace(/"/g, '&quot;')} (jokers restants)">${e.participant.name}</a></span>${wins}${statusBadge}${deltaBadge(standingsRef, e.participant.id, e.rank, refLabel)}
       </div>
       <div class="standings-points prev hide-mobile">${e.previousSeasonTotal || '-'}</div>
       <div class="standings-points current hide-mobile">${currentSeasonHtml}</div>

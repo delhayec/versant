@@ -340,3 +340,10 @@ html.da-atelier .dash-ach__desc { font: 500 12px/1.3 var(--f-sans); color: var(-
 html.da-atelier .dash-ach__val { font: 700 15px/1 var(--f-mono); color: var(--ink); }
 html.da-atelier .dash-ach__lead { font: 600 17px/1 var(--f-hand); color: var(--pen); opacity: 1; }
 html.da-atelier .dash-ach .da-medal .picto { width: 36px; height: 36px; }
+
+/* Fiche d'un autre joueur (dashboard.html?athlete=ID) : lecture seule */
+html.da-view-other .dashboard-header > button,
+html.da-view-other :is(#leagueSection, #bonusSection) { display: none !important; }
+html.da-view-other .joker-card { cursor: default; }
+/* Sous Brouillard : ni D+ ni activités, seul le joueur les voit */
+html.da-view-fogged .dashboard-card:is(:has(#totalElevation), :has(#activitiesList)) { display: none !important; }
