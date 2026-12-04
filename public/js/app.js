@@ -1271,6 +1271,9 @@ function renderEliminatedChallenge(container) {
     }
   });
 
+  // Le joueur sous Brouillard, lui, voit son vrai D+ sur sa ligne
+  let elimMeId = null;
+  try { elimMeId = localStorage.getItem('versant_athlete_id'); } catch { /* stockage bloqué */ }
   // Brouillard (bonus de saison) : D+ caché jusqu'à la fin de la saison, le
   // joueur apparaît dernier pour tous. La révélation se fait dans l'historique
   // (classement final de la saison), qui garde les vrais chiffres.
@@ -1360,7 +1363,9 @@ function renderEliminatedChallenge(container) {
         </div>
       </div>
       <div class="ranking-elevation${e.fogged ? ' is-fogged' : ''}">
-        ${e.fogged
+        ${e.fogged && String(e.participant.id) === String(elimMeId)
+          ? `<span class="da-fog da-fog--mine" title="Ton vrai D+ : les autres voient « ? » jusqu'à la fin de la saison">${picto('brouillard', '🌫️', 'Brouillard')} ${formatElevation(e.totalElevation, false)} <span class="elevation-unit">m</span></span>`
+          : e.fogged
           ? `<span class="da-fog" title="D+ masqué par le Brouillard jusqu'à la fin de la saison">${picto('brouillard', '🌫️', 'Brouillard')} ?</span>`
           : `${formatElevation(e.totalElevation, false)} <span class="elevation-unit">m</span>
         ${bonusPills ? `<div class="elevation-bonuses">${bonusPills}</div>` : ''}`}

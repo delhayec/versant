@@ -1892,3 +1892,4 @@ html.da-atelier :is(.sim-eff-gain, .sim-eff-loss) { font: 600 11px/1 var(--f-mon
 /* Classement général : le nom mène à la fiche du joueur (jokers restants) */
 html.da-atelier .da-athlete-link { color: inherit; text-decoration: none; }
 html.da-atelier .da-athlete-link:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+html.da-atelier .da-fog--mine { color: var(--ink); }
