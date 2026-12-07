@@ -780,11 +780,16 @@ function renderElevationWithBonuses(totalElevation, bonuses = {}, ephemeralBonus
   if (bonuses.sabotaged) {
     tags.push(`<span class="bonus-tag sabotage">${picto('sabotage', '💣', 'Sabotage')} -${formatElevation(bonuses.sabotaged.amount, false)} m</span>`);
   }
-  if (bonuses.sabotageApplied) {
-    tags.push(`<span class="bonus-tag sabotage-done">${picto('sabotage', '💣', 'Sabotage')} → ${bonuses.sabotageApplied.to}</span>`);
+  // sabotageApplied et thief sont des listes (un joueur peut viser plusieurs cibles)
+  const list = x => (Array.isArray(x) ? x : x ? [x] : []);
+  const sabotaged = list(bonuses.sabotageApplied);
+  if (sabotaged.length) {
+    tags.push(`<span class="bonus-tag sabotage-done" title="Sabotage lancé sur ${sabotaged.map(t => t.to).join(', ')}">${picto('sabotage', '💣', 'Sabotage')} → ${sabotaged.map(t => t.to).join(', ')}</span>`);
   }
-  if (bonuses.thief) {
-    tags.push(`<span class="bonus-tag thief">${picto('voleur', '🦹', 'Voleur')} +${formatElevation(bonuses.thief.amount, false)} m volés</span>`);
+  const thefts = list(bonuses.thief);
+  if (thefts.length) {
+    const gained = thefts.reduce((sum, t) => sum + (t.amount || 0), 0);
+    tags.push(`<span class="bonus-tag thief">${picto('voleur', '🦹', 'Voleur')} +${formatElevation(gained, false)} m volés</span>`);
   }
   if (bonuses.stolen) {
     tags.push(`<span class="bonus-tag stolen">${picto('voleur', '🦹', 'Voleur')} -${formatElevation(bonuses.stolen.amount, false)} m volés</span>`);
