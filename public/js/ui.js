@@ -963,7 +963,7 @@ export function renderArsenal(container, data) {
           hoverTitle = `${joker.athlete_name} est protégé(e) contre l'élimination ce round`;
           break;
         case 'multiplicateur':
-          description = `${multiplierLabel()} sur tout le D+ de ${joker.athlete_name}${amount > 0 ? ` (+${fmtAmt} m bonus)` : ''}`;
+          description = `${picto('multiplicateur', '✨', 'Multiplicateur')} ${joker.athlete_name} a utilisé le multiplicateur ${multiplierLabel()}${amount > 0 ? ` (+${fmtAmt} m D+)` : ''}`;
           hoverTitle = amount > 0 ? `+${fmtAmt} m D+ bonus grâce au multiplicateur` : 'En attente de calcul...';
           break;
         case 'sabotage':
