@@ -493,8 +493,9 @@ export function renderRanking(container, data) {
   const marginHtml = (entry) => {
     if (cutIndex <= 0 || entry.isProtected) return '';
     const gap = entry.isInDangerZone ? entry.totalElevation - lastSafeElev : entry.totalElevation - firstDangerElev;
-    const label = `${gap > 0 ? '+' : gap < 0 ? '−' : ''}${formatElevation(Math.abs(gap))}`;
-    const title = entry.isInDangerZone ? 'Écart avec le dernier qualifié' : 'Avance sur le premier éliminé';
+    // En mots : « marge » au-dessus de la coupe, « manque » en dessous
+    const label = gap < 0 ? `manque ${formatElevation(Math.abs(gap))}` : `marge ${formatElevation(gap)}`;
+    const title = entry.isInDangerZone ? 'D+ qui manque pour passer devant le dernier qualifié' : "Avance sur le premier joueur en zone d'élimination";
     return `<span class="da-margin da-only ${gap < 0 ? 'is-down' : ''}" title="${title}">${label}</span>`;
   };
   // R4 règle des 0 m : à partir du jour 3, au moins 2 joueurs sans bouclier
@@ -769,7 +770,7 @@ function renderElevationWithBonuses(totalElevation, bonuses = {}, ephemeralBonus
 
   // Jokers classiques
   if (bonuses.multiplier) {
-    tags.push(`<span class="bonus-tag multiplier">${multiplierLabel()} +${formatElevation(bonuses.multiplier.amount, false)} m</span>`);
+    tags.push(`<span class="bonus-tag multiplier" title="Multiplicateur ${multiplierLabel()}">${picto('multiplicateur', '✨', 'Multiplicateur')} +${formatElevation(bonuses.multiplier.amount, false)} m</span>`);
   }
   if (bonuses.duelWon) {
     tags.push(`<span class="bonus-tag duel-won">${picto('duel', '⚔️', 'Duel')} +${formatElevation(bonuses.duelWon.amount, false)} m</span>`);
@@ -784,7 +785,9 @@ function renderElevationWithBonuses(totalElevation, bonuses = {}, ephemeralBonus
   const list = x => (Array.isArray(x) ? x : x ? [x] : []);
   const sabotaged = list(bonuses.sabotageApplied);
   if (sabotaged.length) {
-    tags.push(`<span class="bonus-tag sabotage-done" title="Sabotage lancé sur ${sabotaged.map(t => t.to).join(', ')}">${picto('sabotage', '💣', 'Sabotage')} → ${sabotaged.map(t => t.to).join(', ')}</span>`);
+    // le prénom seul : la flèche et le nom tiennent sur une ligne
+    const firstNames = sabotaged.map(t => String(t.to || '').split(' ')[0]).join(', ');
+    tags.push(`<span class="bonus-tag sabotage-done" title="Sabotage lancé sur ${sabotaged.map(t => t.to).join(', ')}">${picto('sabotage', '💣', 'Sabotage')} <span class="da-nowrap">→ ${firstNames}</span></span>`);
   }
   const thefts = list(bonuses.thief);
   if (thefts.length) {

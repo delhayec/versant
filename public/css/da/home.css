@@ -1897,6 +1897,10 @@ html.da-atelier .da-fog--mine { color: var(--ink); }
 /* Classement du round : plusieurs effets sous le D+ s'empilent dans la
    colonne au lieu de déborder sur la suivante */
 html.da-atelier #rankingContainer .elevation-cell { min-width: 0; }
-html.da-atelier #rankingContainer .elevation-bonuses { display: flex; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 4px; margin-top: 4px; max-width: 100%; }
-html.da-atelier #rankingContainer .elevation-bonuses .bonus-tag { max-width: 100%; white-space: normal; font-size: 10px; line-height: 1.2; padding: 1px 4px; gap: 3px; }
-html.da-atelier #rankingContainer .elevation-bonuses .bonus-tag .picto { width: 26px; height: 26px; flex: none; }
+html.da-atelier #rankingContainer .elevation-bonuses { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; margin-top: 4px; width: 100%; max-width: 100%; }
+html.da-atelier #rankingContainer .elevation-bonuses .bonus-tag { max-width: 100%; white-space: normal; font-size: 10px; line-height: 1.2; padding: 1px 3px; gap: 2px; }
+html.da-atelier #rankingContainer .elevation-bonuses .bonus-tag .picto { width: 22px; height: 22px; flex: none; }
+/* même largeur pour toutes les étiquettes d'une case ; dessin à gauche, texte à côté */
+html.da-atelier #rankingContainer .elevation-bonuses .bonus-tag { display: flex; align-items: center; justify-content: flex-start; width: 100%; box-sizing: border-box; }
+html.da-atelier .da-nowrap { white-space: nowrap; }
+html.da-atelier #rankingContainer .da-margin { font-size: 11px; white-space: nowrap; }

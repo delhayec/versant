@@ -38,7 +38,7 @@ import {
   showContextMenu, hideContextMenu, showTargetSelectionModal,
   renderElevationGauge, renderElevationGaugeHistory,
   renderAthleteActivitiesPanel, renderRoundNotes, deltaBadge, newShine
-} from './ui.js?v=20261207a';
+} from './ui.js?v=20261207b';
 
 import { getCurrentDate, setSimulatedDate } from './demo.js';
 
@@ -85,7 +85,7 @@ import {
   getEliminatedActivities
 } from './standings-engine.js';
 
-import { toggleSimulator } from './simulator.js?v=20261207a';
+import { toggleSimulator } from './simulator.js?v=20261207b';
 import { picto, medal as medalPicto, animalIcon } from './pictos.js?v=20261119a';
 import { motifClass } from './motifs.js';
 import * as H from './da-hand.js?v=20261118a';
@@ -640,7 +640,9 @@ async function renderAll() {
 
       let ranking = calculateRanking(roundActivities, seasonData?.active || [], currentRule);
 
-      ranking = applyJokerEffects(ranking, currentRoundNumber);
+      // Les activités du round sont nécessaires au voleur (sa plus grosse
+      // activité) : sans elles, le vol était ignoré dans ce classement en direct
+      ranking = applyJokerEffects(ranking, currentRoundNumber, roundActivities);
 
       // Appliquer le handicap si actif
       if (currentRule === 'handicap' && yearlyStandingsCache) {
@@ -698,8 +700,9 @@ async function renderAll() {
       let dayStartRanks = null;
       const midnight = new Date(today); midnight.setHours(0, 0, 0, 0);
       if (midnight > new Date(roundDates.start) && midnight < new Date(roundDates.end)) {
-        let r0 = calculateRanking(filterByPeriod(allActivities, roundDates.start, new Date(midnight.getTime() - 1)), seasonData?.active || [], currentRule);
-        r0 = applyJokerEffects(r0, currentRoundNumber);
+        const acts0 = filterByPeriod(allActivities, roundDates.start, new Date(midnight.getTime() - 1));
+        let r0 = calculateRanking(acts0, seasonData?.active || [], currentRule);
+        r0 = applyJokerEffects(r0, currentRoundNumber, acts0);
         if (currentRule === 'handicap' && yearlyStandingsCache) r0 = applyHandicapRule(r0, yearlyStandingsCache);
         dayStartRanks = Object.fromEntries(r0.map((e, i) => [String(e.participant.id), i + 1]));
       }
