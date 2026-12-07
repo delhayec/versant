@@ -692,3 +692,7 @@ html.da-atelier:not(.pictos-v1) .picto--succes-runner { --pi: url("../../assets/
 html.da-atelier:not(.pictos-v1) .picto--succes-cyclist { --pi: url("../../assets/pictos/sports/velo.svg?v=20261116a"); }
 html.da-atelier:not(.pictos-v1) .picto--succes-hiker { --pi: url("../../assets/pictos/sports/rando.svg?v=20261116a"); }
 html.da-atelier:not(.pictos-v1) .picto--succes-skier { --pi: url("../../assets/pictos/sports/ski-rando.svg?v=20261116a"); }
+
+/* Multiplicateur : dessin un peu plus grand que les autres, ramené à 90 % de
+   sa case (même place occupée, partout où il apparaît) */
+html.da-atelier .picto.picto--multiplicateur { -webkit-mask-size: 90% 90%; mask-size: 90% 90%; }
