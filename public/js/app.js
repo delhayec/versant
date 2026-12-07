@@ -640,9 +640,12 @@ async function renderAll() {
 
       let ranking = calculateRanking(roundActivities, seasonData?.active || [], currentRule);
 
-      // Les activités du round sont nécessaires au voleur (sa plus grosse
-      // activité) : sans elles, le vol était ignoré dans ce classement en direct
-      ranking = applyJokerEffects(ranking, currentRoundNumber, roundActivities);
+      // Classement en direct au D+ brut (choix du 07/12) : jokers et bonus n'y
+      // changent pas le D+, le simulateur montre le résultat avec leurs effets.
+      // Seul le bouclier est gardé : il protège, il ne touche pas au D+.
+      // En finale le bouclier ne protège pas (il est rendu) : pas de marque
+      const shieldsCount = !isFinaleRoundEffective(currentRoundNumber, seasonData?.active?.length ?? null);
+      ranking = markShields(ranking, currentRoundNumber, shieldsCount);
 
       // Appliquer le handicap si actif
       if (currentRule === 'handicap' && yearlyStandingsCache) {
@@ -688,11 +691,8 @@ async function renderAll() {
       // Calculer le rescapé du round précédent (depuis frozen results)
       const rescapeId = getRescapeFromPreviousRound(currentRoundNumber, frozenResultsCache);
 
-      // Calculer les effets des bonus éphémères pour chaque participant ACTIF
+      // D+ brut : pas d'étiquettes de bonus des éliminés dans ce classement
       const ephemeralEffects = {};
-      ranking.forEach(e => {
-        ephemeralEffects[e.participant.id] = getEphemeralBonusEffectsForActiveAthlete(e.participant.id, currentRoundNumber, bonusesCache, seasonBonusesCache);
-      });
 
       // DA : places gagnées / perdues depuis minuit, à partir du jour 2 du round.
       // Même calcul que le classement en cours, activités coupées à 00 h.
@@ -702,7 +702,7 @@ async function renderAll() {
       if (midnight > new Date(roundDates.start) && midnight < new Date(roundDates.end)) {
         const acts0 = filterByPeriod(allActivities, roundDates.start, new Date(midnight.getTime() - 1));
         let r0 = calculateRanking(acts0, seasonData?.active || [], currentRule);
-        r0 = applyJokerEffects(r0, currentRoundNumber, acts0);
+        r0 = markShields(r0, currentRoundNumber, shieldsCount);
         if (currentRule === 'handicap' && yearlyStandingsCache) r0 = applyHandicapRule(r0, yearlyStandingsCache);
         dayStartRanks = Object.fromEntries(r0.map((e, i) => [String(e.participant.id), i + 1]));
       }
@@ -1202,6 +1202,20 @@ for (let rn = startRound; rn <= endRound; rn++) {
 
   html += '</div>';
   container.innerHTML = html;
+}
+
+/**
+ * Classement du round en direct au D+ brut : marque seulement les boucliers
+ * actifs (dessin à côté du nom, « Protégé », ligne de coupe qui en tient
+ * compte). Aucun D+ n'est modifié ; les effets sont dans le simulateur.
+ */
+function markShields(ranking, roundNumber, shieldsCount = true) {
+  const shielded = new Set(!shieldsCount ? [] : getActiveJokersForRound(roundNumber)
+    .filter(j => j.jokerId === 'bouclier').map(j => String(j.participantId)));
+  return ranking.map(e => {
+    const has = shielded.has(String(e.participant.id));
+    return { ...e, jokerEffects: { bonuses: has ? { shield: true } : {}, hasShield: has } };
+  });
 }
 
 function renderEliminatedChallenge(container) {
