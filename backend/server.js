@@ -1347,6 +1347,27 @@ app.post('/api/jokers/use', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Données manquantes' });
     }
 
+    // Pas de joker sur un round terminé, ni sur le round en cours pendant ses
+    // 2 derniers jours (le programmer pour le round suivant reste possible).
+    {
+      const cfg = currentEdition().config;
+      const now = new Date();
+      const currentRound = getRoundNumberForDate(now);
+      if (currentRound != null && Number(round_number) < currentRound) {
+        return res.status(403).json({ error: 'Ce round est terminé', reason: 'round_over' });
+      }
+      if (currentRound != null && Number(round_number) === currentRound) {
+        const lastDay = sharedConfig.getLastJokerDay(currentRound, cfg);
+        if (sharedConfig.getDayInRound(now, currentRound, cfg) > lastDay) {
+          return res.status(403).json({
+            error: 'Pas de joker pendant les 2 derniers jours du round : programme-le pour le round suivant',
+            reason: 'joker_window_closed',
+            lastDay
+          });
+        }
+      }
+    }
+
     // Pas de bouclier en finale (joué tout de suite ou programmé). Un bouclier
     // qui tombe malgré tout sur une finale est rendu au gel du round.
     if (joker_id === 'bouclier') {

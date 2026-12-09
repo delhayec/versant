@@ -250,6 +250,26 @@ function getRoundDates(roundNumber, config = editionConfig()) {
 }
 
 /**
+ * Jour d'un round (1 = premier jour), en jours du calendrier (insensible aux
+ * changements d'heure). Miroir de public/js/config.js::getDayInRound.
+ */
+function getDayInRound(date, roundNumber, config = editionConfig()) {
+  const { start } = getRoundDates(roundNumber, config);
+  const day = (x) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
+  return Math.round((day(new Date(date)) - day(start)) / (1000 * 60 * 60 * 24)) + 1;
+}
+
+/**
+ * Jokers : pas de joker joué sur un round pendant ses 2 derniers jours (le
+ * programmer pour le round suivant reste possible). Dernier jour autorisé :
+ * durée - 2, au moins le jour 1. Miroir de public/js/config.js::getLastJokerDay.
+ */
+const JOKER_LOCKED_LAST_DAYS = 2;
+function getLastJokerDay(roundNumber, config = editionConfig()) {
+  return Math.max(1, getRoundDuration(roundNumber, config) - JOKER_LOCKED_LAST_DAYS);
+}
+
+/**
  * Round global contenant un instant (rattachement par getRoundDates, donc
  * compatible avec les durées variables). null avant le début du challenge.
  */
@@ -556,6 +576,9 @@ module.exports = {
   getRoundDates,
   getRoundDuration,
   getRoundNumberForDate,
+  getDayInRound,
+  JOKER_LOCKED_LAST_DAYS,
+  getLastJokerDay,
   setRoundDurations,
   ROUND_DURATIONS,
   ROUND_DURATION_LIMITS,

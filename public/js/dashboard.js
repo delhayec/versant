@@ -15,7 +15,7 @@ import {
   getSpecialRuleForRound, getEffectiveNbEliminations, ROUND_RULES,
   getAthleteColor, getAthleteInitials,
   fetchWithTimeout, loadSeasonPlanning,
-  getDayInRound as getDayInRoundAt, getRoundDuration, mechanicActive, mechanicStartSeason, rulesActive,
+  getDayInRound as getDayInRoundAt, getRoundDuration, getLastJokerDay, mechanicActive, mechanicStartSeason, rulesActive,
   setFrozenCache,
   onDomReady,
   loadParticipants
@@ -1237,7 +1237,10 @@ async function useBonus(bonusId, targetId = null) {
 function showJokerConfirmModal(jokerId, joker, targetId = null, targetName = null) {
   const currentRound = getCurrentRound();
   const dayInRound = getDayInRound();
-  const canActivateNow = joker.canActivateNow && dayInRound <= (joker.maxDayForImmediateUse || 3);
+  // Pas de joker sur le round en cours pendant ses 2 derniers jours (config.js::getLastJokerDay)
+  const lastJokerDay = getLastJokerDay(currentRound);
+  const jokerDaysLabel = lastJokerDay === 1 ? 'Jour 1 uniquement' : `Jours 1 à ${lastJokerDay} uniquement`;
+  const canActivateNow = joker.canActivateNow && dayInRound <= lastJokerDay;
   const roundInSeason = getRoundInSeason(new Date());
   const roundsPerSeason = getRoundsForSeason(getSeasonNumber(new Date()));
 
@@ -1268,16 +1271,16 @@ if (canActivateNow) {
       </div>
     `;
   } else {
-    // Après jour 3, uniquement round suivant
+    // Pendant les 2 derniers jours du round : round suivant uniquement
     timingOptionsHtml = `
       <div class="timing-card selected" data-timing="next" data-round="${currentRound + 1}">
         <div class="timing-card-label">Prochain round</div>
         <div class="timing-card-value">${roundLabel(currentRound + 1)}</div>
       </div>
-      <div class="timing-card disabled" title="Activation immédiate possible uniquement les 3 premiers jours">
+      <div class="timing-card disabled" title="Pas de joker sur ce round pendant ses 2 derniers jours">
         <div class="timing-card-label">Round actuel</div>
         <div class="timing-card-value">Non disponible</div>
-        <div class="timing-card-hint">Jours 1-3 uniquement</div>
+        <div class="timing-card-hint">${jokerDaysLabel}</div>
       </div>
     `;
   }

@@ -399,7 +399,6 @@ export const JOKER_TYPES = {
     usableInFinal: true,
     requiresTarget: true,
     canActivateNow: true,
-    maxDayForImmediateUse: 3,
   },
   multiplicateur: {
     id: "multiplicateur",
@@ -410,7 +409,6 @@ export const JOKER_TYPES = {
     usableInFinal: true,
     requiresTarget: false,
     canActivateNow: true,
-    maxDayForImmediateUse: 3,
   },
   bouclier: {
     id: "bouclier",
@@ -421,7 +419,6 @@ export const JOKER_TYPES = {
     usableInFinal: false,
     requiresTarget: false,
     canActivateNow: true,
-    maxDayForImmediateUse: 3,
   },
   sabotage: {
     id: "sabotage",
@@ -432,7 +429,6 @@ export const JOKER_TYPES = {
     usableInFinal: true,
     requiresTarget: true,
     canActivateNow: true,
-    maxDayForImmediateUse: 3,
   },
 };
 
@@ -1331,6 +1327,16 @@ export function getDayInRound(date = new Date(), globalRoundNumber = getGlobalRo
   const d = new Date(date);
   const day = (x) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
   return Math.round((day(d) - day(start)) / (1000 * 60 * 60 * 24)) + 1;
+}
+
+/**
+ * Jokers : pas de joker joué sur un round pendant ses 2 derniers jours (le
+ * programmer pour le round suivant reste possible). Dernier jour autorisé :
+ * durée - 2, au moins le jour 1. Miroir de backend/shared-config.js::getLastJokerDay.
+ */
+export const JOKER_LOCKED_LAST_DAYS = 2;
+export function getLastJokerDay(globalRoundNumber) {
+  return Math.max(1, getRoundDuration(globalRoundNumber) - JOKER_LOCKED_LAST_DAYS);
 }
 
 /**
