@@ -1484,9 +1484,10 @@ function renderFinalStandings(container) {
     <div class="standings-header">
       <div>Rang</div>
       <div>Athlète</div>
-      <div class="hide-mobile" title="Points des saisons précédentes">Saisons préc.</div>
-      <div class="hide-mobile" title="Points de la saison actuelle"><span class="header-main">Principal</span> · <span class="header-elim">Éliminé</span></div>
-      <div>Total</div>
+      <div class="pts hide-mobile" title="Points des saisons précédentes">Saisons préc.</div>
+      <div class="pts hide-mobile" title="Points de la saison actuelle"><span class="header-main">Principal</span> · <span class="header-elim">Éliminé</span></div>
+      <div class="pts">Total</div>
+      ${standingsJokerHeader()}
     </div>`;
 
   // DA Atelier : surligner « ta ligne » (présentation seule)
@@ -1550,15 +1551,166 @@ function renderFinalStandings(container) {
         <div class="athlete-avatar-small ${motifClass(e.participant.id)}" style="background:linear-gradient(135deg,${getAthleteColor(e.participant.id)},${getAthleteColor(e.participant.id)}88)"><span class="da-initials">${getAthleteInitials(e.participant.id)}</span></div>
         <span><a class="da-athlete-link" href="dashboard.html${isMe ? '' : `?athlete=${encodeURIComponent(e.participant.id)}`}" title="Voir la fiche de ${String(e.participant.name).replace(/"/g, '&quot;')} (jokers restants)">${e.participant.name}</a></span>${wins}${statusBadge}${deltaBadge(standingsRef, e.participant.id, e.rank, refLabel)}
       </div>
-      <div class="standings-points prev hide-mobile">${e.previousSeasonTotal || '-'}</div>
-      <div class="standings-points current hide-mobile">${currentSeasonHtml}</div>
-      <div class="standings-total"${hoverTitle ? ` title="${hoverTitle}"` : ''}>${e.totalPoints}</div>
+      <div class="pts standings-points prev hide-mobile">${e.previousSeasonTotal || '-'}</div>
+      <div class="pts standings-points current hide-mobile">${currentSeasonHtml}</div>
+      <div class="pts standings-total"${hoverTitle ? ` title="${hoverTitle}"` : ''}>${e.totalPoints}</div>
+      ${standingsJokerCells(e.participant.id)}
       ${standingsNotes[e.rank] ? `<span class="da-standings-note da-only" aria-hidden="true">${standingsNotes[e.rank]}</span>` : ''}
     </div>`;
   });
 
   container.innerHTML = html;
   placeStandingsTags(container, standingsNotes.spans);
+  renderStandingsSwitch(container);
+}
+
+// ============================================
+// CLASSEMENT GÉNÉRAL : BASCULE « POINTS / JOKERS DISPO »
+// ============================================
+// Chaque ligne porte les deux jeux de cellules (.pts et .jk) ; la classe du
+// tableau (mode-points / mode-jokers) montre l'un ou l'autre. Le stock vient de
+// getJokerStock, comme l'arsenal et le dashboard : aucun calcul de plus.
+// Présentation seule : le classement et son ordre ne changent pas.
+let standingsMode = 'points';
+let standingsSwitching = false;
+let standingsMarkerSeed = 7;
+const standingsJokerIds = () => Object.keys(JOKER_TYPES);
+const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const jokerPicto = id => picto(id, JOKER_TYPES[id]?.icon || '', JOKER_TYPES[id]?.name || id);
+
+/** Jokers en jeu cette saison (calendrier des mécaniques des nouvelles éditions). */
+function standingsJokersShown() {
+  try { return mechanicActive('jokers', currentSeasonNumber); } catch { return true; }
+}
+
+function standingsJokerHeader() {
+  return standingsJokerIds().map(id => `<div class="jk jk-col" title="${JOKER_TYPES[id].name}">${jokerPicto(id)}</div>`).join('')
+    + '<div class="jk jk-compact">Jokers</div>';
+}
+
+/** Une colonne par joker (grand écran), ou les quatre dans une seule (téléphone). */
+function standingsJokerCells(participantId) {
+  const stock = getJokerStock(participantId);
+  const cols = standingsJokerIds().map(id => {
+    const n = stock[id] || 0;
+    return `<div class="jk jk-col jk-cell${n ? '' : ' is-empty'}"><span class="jk-count" aria-hidden="true">${n || '–'}</span><span class="da-sr">${JOKER_TYPES[id].name} : ${n}</span></div>`;
+  }).join('');
+  const compact = standingsJokerIds().map(id => {
+    const n = stock[id] || 0;
+    return `<span class="jk-mini${n ? '' : ' is-empty'}" title="${JOKER_TYPES[id].name}">${jokerPicto(id)}${n}</span>`;
+  }).join('');
+  return `${cols}<div class="jk jk-compact">${compact}</div>`;
+}
+
+function applyStandingsMode(container) {
+  container.classList.toggle('mode-points', standingsMode === 'points');
+  container.classList.toggle('mode-jokers', standingsMode === 'jokers');
+  for (const b of document.querySelectorAll('#standingsSwitch [data-mode]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === standingsMode));
+  }
+}
+
+/** Les deux onglets, sous le titre ; cachés si les jokers ne sont pas en jeu. */
+function renderStandingsSwitch(container) {
+  const box = document.getElementById('standingsSwitch');
+  if (!box) return;
+  if (!standingsJokersShown()) {
+    box.hidden = true;
+    standingsMode = 'points';
+    applyStandingsMode(container);
+    return;
+  }
+  if (!box.dataset.ready) {
+    box.dataset.ready = '1';
+    box.innerHTML = `<div class="standings-switch__seg" role="group" aria-label="Affichage du classement général">
+        <span class="standings-switch__marker" aria-hidden="true"></span>
+        <button type="button" data-mode="points">Points</button>
+        <button type="button" data-mode="jokers">Jokers dispo</button>
+      </div>`;
+    box.addEventListener('click', e => {
+      const button = e.target.closest('[data-mode]');
+      if (button) setStandingsMode(button.dataset.mode);
+    });
+    window.addEventListener('resize', () => placeStandingsMarker(false));
+    document.fonts?.ready.then(() => placeStandingsMarker(false));
+  }
+  box.hidden = false;
+  applyStandingsMode(container);
+  placeStandingsMarker(false);
+}
+
+/** Le feutre de la DA (js/da-atelier.js) sous l'onglet choisi ; il glisse d'un onglet à l'autre. */
+function placeStandingsMarker(animate) {
+  const box = document.getElementById('standingsSwitch');
+  const marker = box?.querySelector('.standings-switch__marker');
+  const button = box?.querySelector(`[data-mode="${standingsMode}"]`);
+  if (!marker || !button || !button.offsetWidth) return;
+  const w = button.offsetWidth + 8;
+  if (window.daMarkerSVG) marker.style.setProperty('--da-mk', window.daMarkerSVG(w, 22, standingsMarkerSeed++, 'light'));
+  const moving = animate && !reducedMotion();
+  marker.classList.toggle('is-moving', moving);
+  marker.style.width = `${w}px`;
+  marker.style.transform = `translateX(${button.offsetLeft - 4}px)`;
+  if (moving && marker.animate) {
+    marker.animate([{ scale: '1 0.7' }, { scale: '1 1' }], { duration: 220, delay: 120, easing: 'cubic-bezier(.34, 1.8, .64, 1)' });
+  }
+}
+
+/** Les totaux défilent jusqu'à leur valeur au retour sur les points. */
+function countUpTotals(elements) {
+  for (const el of elements) {
+    if (!/^\d+$/.test(el.textContent.trim())) continue;
+    const end = Number(el.textContent);
+    const from = Math.max(0, end - 12);
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 450);
+      el.textContent = String(Math.round(from + (end - from) * (1 - (1 - k) ** 3)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+}
+
+/**
+ * Bascule animée : les cellules sortantes montent et s'effacent, les entrantes
+ * arrivent ligne par ligne, les dessins des jokers sautent en place. L'en-tête
+ * et les lignes gardent leur hauteur : le tableau ne saute pas.
+ */
+function setStandingsMode(next) {
+  const container = document.getElementById('finalStandingsContainer');
+  if (!container || next === standingsMode || standingsSwitching) return;
+  const shown = selector => [...container.querySelectorAll(selector)].filter(el => el.offsetParent !== null);
+  const rows = [...container.querySelectorAll('.standings-header, .standings-row')];
+  if (next === 'jokers') rows.forEach(el => { el.style.minHeight = `${el.offsetHeight}px`; });
+  const outCells = shown(standingsMode === 'points' ? '.pts' : '.jk');
+  standingsMode = next;
+  placeStandingsMarker(true);
+  const swap = () => {
+    if (next === 'points') rows.forEach(el => { el.style.minHeight = ''; });
+    applyStandingsMode(container);
+  };
+  if (reducedMotion() || !Element.prototype.animate) { swap(); return; }
+
+  standingsSwitching = true;
+  const leaving = outCells.map((el, i) => el.animate(
+    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }],
+    { duration: 140, delay: i * 8, easing: 'ease-in', fill: 'forwards' }));
+  Promise.all(leaving.map(a => a.finished)).catch(() => {}).then(() => {
+    swap();
+    leaving.forEach(a => a.cancel());
+    shown(next === 'points' ? '.pts' : '.jk').forEach((el, i) => el.animate(
+      [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, delay: i * 12, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' }));
+    if (next === 'jokers') {
+      shown('.jk .picto').forEach((el, i) => el.animate(
+        [{ transform: 'scale(0.55)' }, { transform: 'scale(1)' }],
+        { duration: 340, delay: i * 4, easing: 'cubic-bezier(.34, 1.8, .64, 1)', fill: 'backwards' }));
+    } else {
+      countUpTotals(shown('.standings-row .standings-total'));
+    }
+    standingsSwitching = false;
+  });
 }
 
 /**

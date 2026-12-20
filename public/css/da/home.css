@@ -1904,3 +1904,59 @@ html.da-atelier #rankingContainer .elevation-bonuses .bonus-tag .picto { width: 
 html.da-atelier #rankingContainer .elevation-bonuses .bonus-tag { display: flex; align-items: center; justify-content: flex-start; width: 100%; box-sizing: border-box; }
 html.da-atelier .da-nowrap { white-space: nowrap; }
 html.da-atelier #rankingContainer .da-margin { font-size: 11px; white-space: nowrap; }
+
+/* ============================================
+   04 bis · CLASSEMENT GÉNÉRAL : BASCULE « POINTS / JOKERS DISPO » (app.js)
+   Chaque ligne porte les deux jeux de cellules (.pts, .jk) ; la classe du
+   tableau montre l'un ou l'autre. Hors DA : les deux onglets, sans marqueur.
+   ============================================ */
+.standings-container.mode-points .jk,
+.standings-container.mode-jokers .pts { display: none !important; }
+.standings-container .jk-compact { display: none !important; }
+.standings-container .jk .da-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.standings-switch { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+.standings-switch[hidden] { display: none; }
+.standings-switch__seg { position: relative; display: inline-flex; isolation: isolate; }
+.standings-switch__seg button {
+  position: relative; min-height: 44px; padding: 0 14px; border: 0; background: none; cursor: pointer;
+  color: var(--text-secondary, #94a3b8); font: 700 12px/1 var(--font-mono, monospace); letter-spacing: .1em; text-transform: uppercase;
+}
+.standings-switch__seg button[aria-pressed="true"] { color: var(--text-primary, #fff); }
+.standings-switch__marker {
+  position: absolute; left: 0; top: 50%; z-index: -1; width: 60px; height: 22px; margin-top: -11px;
+  background: var(--accent-primary, #f97316); opacity: .35; pointer-events: none;
+}
+.standings-switch__marker.is-moving { transition: transform .34s cubic-bezier(.2, .8, .2, 1), width .34s cubic-bezier(.2, .8, .2, 1); }
+
+/* DA : le feutre du site (forme posée par app.js via js/da-atelier.js) */
+html.da-atelier .standings-switch__seg button { font: 700 12px/1 var(--f-mono); color: var(--sub); }
+html.da-atelier .standings-switch__seg button[aria-pressed="true"] { color: var(--ink); }
+html.da-atelier .standings-switch__marker {
+  background: var(--accent); opacity: var(--mk-opacity); mix-blend-mode: var(--mk-blend);
+  -webkit-mask: var(--da-mk) no-repeat 0 0 / 100% 100%; mask: var(--da-mk) no-repeat 0 0 / 100% 100%;
+}
+
+/* Mode jokers : une colonne par joker, le nombre restant ; dessin du joker dans l'en-tête */
+html.da-atelier .standings-container.mode-jokers :is(.standings-header, .standings-row) { grid-template-columns: 64px minmax(0, 1fr) repeat(4, 84px); }
+html.da-atelier .standings-container .jk { justify-content: center; }
+html.da-atelier .standings-header > .jk { align-items: center; }
+html.da-atelier .standings-header > .jk .picto { width: 20px; height: 20px; vertical-align: 0; }
+html.da-atelier .standings-container .jk-count { font: 700 20px/1 var(--f-mono); color: var(--ink); }
+html.da-atelier .standings-container .jk-cell.is-empty .jk-count { color: var(--sub); font-weight: 400; }
+/* Notes de marge et étiquettes parlent des points : absentes en mode jokers */
+.standings-container.mode-jokers :is(.da-standings-note, .da-tag) { display: none !important; }
+
+/* Téléphone : une seule colonne « Jokers », les quatre dessins et leur nombre sur une ligne */
+@media (max-width: 899px) {
+  html.da-atelier .standings-container.mode-jokers :is(.standings-header, .standings-row) { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .standings-container.mode-jokers .jk-col { display: none !important; }
+  .standings-container.mode-jokers .jk-compact { display: flex !important; flex-wrap: nowrap; gap: 6px; justify-content: flex-end; align-items: center; }
+  html.da-atelier .standings-container.mode-jokers .jk-compact { padding-left: 6px; padding-right: 8px; }
+  .standings-container .jk-mini { display: inline-flex; align-items: center; gap: 1px; font: 700 13px/1 var(--f-mono, monospace); white-space: nowrap; }
+  html.da-atelier .standings-container .jk-mini .picto { width: 16px; height: 16px; vertical-align: 0; }
+  .standings-container .jk-mini.is-empty { opacity: .35; }
+  /* place pour les jokers : couronne, statut et évolution restent dans le mode Points */
+  .standings-container.mode-jokers .standings-athlete :is(.active-badge, .elim-badge, .wins-badge, .da-delta) { display: none; }
+  .standings-container.mode-jokers .standings-athlete { flex-wrap: nowrap; min-width: 0; }
+  .standings-container.mode-jokers .standings-athlete > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
