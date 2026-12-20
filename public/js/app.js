@@ -264,6 +264,67 @@ function getBonusHistoryDescription(bonus) {
 }
 
 // ============================================
+// ÉDITION TERMINÉE
+// ============================================
+let editionEnded = false;
+
+/** Dernier instant de l'édition (yearEndDate, minuit local comme les rounds), ou null. */
+function editionEndDate() {
+  const [y, m, d] = String(CHALLENGE_CONFIG.yearEndDate || '').split('-').map(Number);
+  return y && m && d ? new Date(y, m - 1, d, 23, 59, 59, 999) : null;
+}
+
+/**
+ * Après la fin : le bandeau devient un panneau de fin (podium de l'année), le
+ * round en cours, les jokers, le challenge des éliminés et le télex sont
+ * masqués ; restent le classement général final et l'historique, calculés à
+ * la date de fin.
+ */
+function renderEditionEnded(end) {
+  editionEnded = true;
+  currentSeasonNumber = getSeasonNumber(end, frozenResultsCache);
+  currentRoundNumber = getGlobalRoundNumber(end);
+  seasonData = { active: [], eliminated: [] };
+  yearlyStandingsCache = calculateYearlyStandings(allActivities, end, frozenResultsCache, bonusesCache, seasonBonusesCache);
+
+  for (const el of document.querySelectorAll('#ranking, #recapWrapper, .activity-ticker')) el.style.display = 'none';
+
+  const standings = document.getElementById('finalStandingsContainer');
+  if (standings) renderFinalStandings(standings);
+  const history = document.getElementById('historyTimeline');
+  if (history) renderHistorySection(history);
+
+  // Podium : relu dans le classement général qui vient d'être affiché
+  const podium = standings
+    ? [...standings.querySelectorAll('.standings-row')].slice(0, 3).map((row, i) => ({
+        rank: i + 1,
+        name: row.querySelector('.standings-athlete a')?.textContent || '',
+        total: row.querySelector('.standings-total')?.textContent || ''
+      }))
+    : [];
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const banner = document.getElementById('seasonBanner');
+  if (banner) {
+    const day = end.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er ');
+    banner.innerHTML = `
+      <div class="edition-ended">
+        <p class="edition-ended__kicker">Édition ${esc(CHALLENGE_CONFIG.editionId)} · terminée le ${day}</p>
+        <h2 class="edition-ended__title">C'est fini pour <span class="da-mk">${esc(CHALLENGE_CONFIG.name)} ${esc(CHALLENGE_CONFIG.editionId)}</span></h2>
+        ${podium.length ? `<ol class="edition-ended__podium">${podium.map(p => `
+          <li>${medalPicto(p.rank)}<span class="edition-ended__name">${esc(p.name)}</span><span class="edition-ended__pts">${esc(p.total)} pts</span></li>`).join('')}
+        </ol>` : ''}
+        <p class="edition-ended__links"><a href="#standings">Classement final</a> · <a href="stats.html${esc(location.search)}">Les stats de l'année</a></p>
+      </div>`;
+  }
+
+  const loadingScreen = document.getElementById('loadingScreen');
+  if (loadingScreen) {
+    loadingScreen.classList.add('hidden');
+    setTimeout(() => { loadingScreen.style.display = 'none'; loadingScreen.style.visibility = 'hidden'; loadingScreen.style.pointerEvents = 'none'; }, 600);
+  }
+}
+
+// ============================================
 // ÉCRAN D'ATTENTE AVANT LE CHALLENGE
 // ============================================
 
@@ -524,6 +585,15 @@ async function renderAll() {
     const challengeStart = new Date(CHALLENGE_CONFIG.yearStartDate);
     if (today < challengeStart) {
       renderWaitingScreen(challengeStart);
+      return;
+    }
+
+    // Édition terminée (après sa date de fin) : classement final et historique,
+    // plus de round en cours (le serveur ne fige plus aucun round, cf.
+    // backend/shared-config.js::isRoundAfterEditionEnd)
+    const editionEnd = editionEndDate();
+    if (editionEnd && today > editionEnd) {
+      renderEditionEnded(editionEnd);
       return;
     }
 
@@ -1580,6 +1650,7 @@ const jokerPicto = id => picto(id, JOKER_TYPES[id]?.icon || '', JOKER_TYPES[id]?
 
 /** Jokers en jeu cette saison (calendrier des mécaniques des nouvelles éditions). */
 function standingsJokersShown() {
+  if (editionEnded) return false;
   try { return mechanicActive('jokers', currentSeasonNumber); } catch { return true; }
 }
 

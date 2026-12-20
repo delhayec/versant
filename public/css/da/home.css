@@ -1960,3 +1960,22 @@ html.da-atelier .standings-container .jk-cell.is-empty .jk-count { color: var(--
   .standings-container.mode-jokers .standings-athlete { flex-wrap: nowrap; min-width: 0; }
   .standings-container.mode-jokers .standings-athlete > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* ============================================
+   ÉDITION TERMINÉE (app.js::renderEditionEnded) : panneau de fin à la place
+   du bandeau du round
+   ============================================ */
+.edition-ended { padding: 28px 20px 24px; text-align: center; }
+.edition-ended__kicker { margin: 0 0 10px; font: 700 11px/1.4 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--accent-primary, #f97316); }
+.edition-ended__title { margin: 0 0 22px; font: 900 clamp(24px, 5vw, 40px)/1.1 var(--font-display, sans-serif); text-transform: uppercase; }
+.edition-ended__podium { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin: 0 0 20px; padding: 0; list-style: none; }
+.edition-ended__podium li { display: inline-flex; align-items: center; gap: 8px; }
+.edition-ended__name { font-weight: 700; font-size: 18px; }
+.edition-ended__pts { font: 700 13px/1 var(--font-mono, monospace); opacity: .75; }
+.edition-ended__links { margin: 0; font: 700 12px/1.4 var(--font-mono, monospace); letter-spacing: .08em; text-transform: uppercase; }
+.edition-ended__links a { color: inherit; }
+html.da-atelier .edition-ended { color: var(--ink); }
+html.da-atelier .edition-ended__kicker { font: var(--lbl); letter-spacing: .14em; color: var(--accent-text); }
+html.da-atelier .edition-ended__title { font-family: var(--f-sans); color: var(--ink); }
+html.da-atelier .edition-ended__pts { font-family: var(--f-mono); color: var(--sub); opacity: 1; }
+html.da-atelier .edition-ended__links { font-family: var(--f-mono); }
