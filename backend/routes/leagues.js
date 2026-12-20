@@ -319,9 +319,9 @@ function registerLeagueRoutes(app, { store, requireAuth, checkAdmin, isLeagueAdm
       // choisi un début déjà passé, leur arrivée est ramenée juste avant.
       const league = await store.getLeague(leagueId);
       const waiting = league.waiting || [];
+      const [y, m, d] = body.startDate.split('-').map(Number);
+      const beforeStart = new Date(new Date(y, m - 1, d).getTime() - 60 * 1000).toISOString();
       if (waiting.length) {
-        const [y, m, d] = body.startDate.split('-').map(Number);
-        const beforeStart = new Date(new Date(y, m - 1, d).getTime() - 60 * 1000).toISOString();
         for (const w of waiting) {
           const joinedAt = w.joined_at && w.joined_at < beforeStart ? w.joined_at : beforeStart;
           await store.addParticipant(edition.key, w.id, joinedAt);
@@ -335,7 +335,36 @@ function registerLeagueRoutes(app, { store, requireAuth, checkAdmin, isLeagueAdm
         });
         console.log(`   ${waiting.length} inscrit(s) en attente ajouté(s) à l'édition`);
       }
-      res.status(201).json({ edition: { ...edition, startDate: body.startDate, endDate: body.endDate }, config, participantsAdded: waiting.length });
+
+      // Réinscriptions : les joueurs de l'édition précédente qui ont répondu
+      // « oui » avant ce lancement y entrent, comme s'ils avaient confirmé à
+      // temps (même règle d'arrivée que les inscrits en attente).
+      const renewed = [];
+      const all = await store.listLeagueEditions(leagueId);
+      const index = all.findIndex(e => e.editionId === editionId);
+      const previous = index > 0 ? all[index - 1] : null;
+      const intents = previous
+        ? Object.entries(league.renewals?.[previous.editionId] || {}).filter(([, r]) => r?.answer === 'yes' && !r.editionId)
+        : [];
+      if (intents.length) {
+        const previousIds = new Set((await store.listParticipants(previous.key)).map(p => String(p.id)));
+        for (const [id, r] of intents) {
+          if (!previousIds.has(String(id))) continue;
+          const joinedAt = r.at && r.at < beforeStart ? r.at : beforeStart;
+          await store.addParticipant(edition.key, id, joinedAt);
+          if (onJoin) onJoin(edition.key, id);
+          renewed.push(String(id));
+        }
+        await store.modifyLeague(leagueId, current => {
+          for (const id of renewed) {
+            const record = current.renewals?.[previous.editionId]?.[id];
+            if (record) record.editionId = editionId;
+          }
+          return current;
+        });
+        console.log(`   ${renewed.length} réinscription(s) « oui » ajoutée(s) à l'édition`);
+      }
+      res.status(201).json({ edition: { ...edition, startDate: body.startDate, endDate: body.endDate }, config, participantsAdded: waiting.length + renewed.length });
     } catch (error) {
       if (/existe déjà/.test(error.message)) return res.status(409).json({ error: error.message });
       if (/organisation « editions »/.test(error.message)) return res.status(409).json({ error: error.message });

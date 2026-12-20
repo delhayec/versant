@@ -1366,6 +1366,26 @@ function renderLeague({ league, editions, participants }) {
       <p style="font-size: 14px; margin: 0;"><span class="warn">En attente :</span> ${names(pending)}</p>`;
   }).join('');
 
+  // Réponses à la fenêtre de réinscription (joueurs de l'édition gérée) ; un
+  // « oui » donné avant le lancement de la suivante y inscrit le joueur.
+  const answers = league.renewals?.[managed.editionId] || {};
+  const nextEdition = managedIndex < 0 ? null : editions[managedIndex + 1] || null;
+  const joinedNext = new Set((nextEdition ? participants[nextEdition.editionId] || [] : []).map(p => String(p.id)));
+  const byAnswer = { yes: [], no: [], later: [], none: [] };
+  for (const p of current) {
+    const answer = answers[String(p.id)]?.answer;
+    if (joinedNext.has(String(p.id)) && answer !== 'yes') continue; // confirmé via « Je participe »
+    (byAnswer[answer] || byAnswer.none).push(p);
+  }
+  const answered = byAnswer.yes.length + byAnswer.no.length + byAnswer.later.length;
+  const nameList = list => list.map(p => escapeHtml(p.name || p.id)).sort((a, b) => a.localeCompare(b)).join(', ') || '<span class="muted">personne</span>';
+  const renewalsBlock = managedIndex < 0 || !answered ? '' : `
+      <h4>Réinscription après l'édition ${escapeHtml(managed.editionId)} : ${byAnswer.yes.length} oui, ${byAnswer.no.length} non, ${byAnswer.later.length} à revoir</h4>
+      <p style="font-size: 14px; margin: 0 0 6px;"><span class="ok">Oui${nextEdition ? '' : " (inscrits au lancement de l'édition suivante)"} :</span> ${nameList(byAnswer.yes)}</p>
+      <p style="font-size: 14px; margin: 0 0 6px;"><span class="err">Non :</span> ${nameList(byAnswer.no)}</p>
+      <p style="font-size: 14px; margin: 0 0 6px;"><span class="warn">Font le point (redemandé 2 jours plus tard) :</span> ${nameList(byAnswer.later)}</p>
+      <p style="font-size: 14px; margin: 0;"><span class="muted">Sans réponse :</span> ${nameList(byAnswer.none)}</p>`;
+
   return `
     <div class="admin-grid" style="margin-bottom: 0;">
       <div>
@@ -1410,7 +1430,8 @@ function renderLeague({ league, editions, participants }) {
       <tbody>${editionRows || '<tr><td colspan="5" class="muted">Aucune édition</td></tr>'}</tbody>
     </table>
     ${waitingBlock}
-    ${confirmations}`;
+    ${confirmations}
+    ${renewalsBlock}`;
 }
 
 // Calendrier des mécaniques (règles L54) : saison de déblocage de chacune

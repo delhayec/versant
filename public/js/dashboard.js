@@ -1615,6 +1615,19 @@ async function renderLeague() {
     if (me.nextEdition) {
       html += `<p style="margin-top: 12px;">Tu participes à l'édition ${escapeHtml(me.nextEdition.editionId)}, qui commence le ${formatDay(me.nextEdition.startDate)}.</p>`;
     }
+    // Réinscription (shared/renewal-prompt.js) avant le lancement de l'édition
+    // suivante : la réponse donnée, et de quoi changer d'avis. Une fois
+    // l'édition lancée, le bloc « Nouvelle édition » ci-dessous prend le relais.
+    const renewal = me.renewal;
+    if (renewal && !renewal.target && window.VersantRenewal) {
+      const status = {
+        yes: "Tu as répondu oui : tu seras inscrit à l'édition suivante dès son lancement.",
+        no: "Tu as répondu non pour l'édition suivante.",
+        later: `Tu fais le point : on te repose la question le ${formatDay(String(renewal.remindAt || '').slice(0, 10))}.`
+      }[renewal.answer] || "L'édition suivante se prépare : dis-nous si tu repars.";
+      html += `<p style="margin-top: 12px;">${escapeHtml(status)}
+        <button type="button" data-open-renewal style="margin-left: 8px; padding: 6px 12px; border: 1px solid rgba(249,115,22,0.6); border-radius: 8px; background: transparent; color: inherit; cursor: pointer;">${renewal.answer ? "Changer d'avis" : 'Répondre'}</button></p>`;
+    }
     for (const edition of me.editionsToConfirm || []) {
       const started = edition.startDate && edition.startDate <= today;
       html += `<div style="margin-top: 16px; padding: 16px; border-radius: 12px; background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.3);">
@@ -1626,6 +1639,8 @@ async function renderLeague() {
     }
     content.innerHTML = html;
     section.style.display = '';
+
+    content.querySelector('[data-open-renewal]')?.addEventListener('click', () => window.VersantRenewal.open());
 
     for (const button of content.querySelectorAll('[data-confirm-edition]')) {
       button.addEventListener('click', async () => {
@@ -1657,6 +1672,9 @@ function logout() {
   localStorage.removeItem('versant_token');
   window.location.href = 'login.html';
 }
+
+// Réponse donnée dans la fenêtre de réinscription : « Ma ligue » se met à jour
+window.addEventListener('versant:renewal', () => { renderLeague(); });
 
 // Exposer les fonctions globalement
 window.logout = logout;

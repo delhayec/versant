@@ -54,6 +54,10 @@ import {
 // ============================================
 
 const CHALLENGE_START = new Date(CHALLENGE_CONFIG.yearStartDate);
+// Fin de l'édition (dernier jour inclus, heure locale). Une édition terminée
+// partage les activités de ses joueurs avec la suivante : sans cette borne,
+// ses stats compteraient l'année d'après.
+const CHALLENGE_END = CHALLENGE_CONFIG.yearEndDate ? new Date(`${CHALLENGE_CONFIG.yearEndDate}T23:59:59.999`) : null;
 const CHALLENGE_YEAR = CHALLENGE_CONFIG.dataYear;
 
 // Une entrée par édition (L50) : l'onglet peut passer d'une édition à l'autre
@@ -240,7 +244,7 @@ function normalizeActivity(a) {
 
 /**
  * Filtre et normalise les activités :
- *   - >= CHALLENGE_START (2026-02-02)
+ *   - >= CHALLENGE_START (2026-02-02) et <= CHALLENGE_END (fin de l'édition)
  *   - sport valide (selon SPORT_SETTINGS.validSports)
  *   - pas de doublon (dédup par id)
  */
@@ -258,6 +262,7 @@ function filterAndNormalize(rawActivities) {
     const d = new Date(a.start_date);
     if (isNaN(d.getTime())) continue;
     if (d < CHALLENGE_START) continue;
+    if (CHALLENGE_END && d > CHALLENGE_END) continue;
 
     const id = a.id;
     if (id != null && seen.has(id)) continue;
@@ -2769,7 +2774,47 @@ function setupPointsToggle() {
   });
 }
 
+/**
+ * Menu « Édition » de la barre de filtres : les éditions jouées par le joueur
+ * connecté, toutes ligues confondues (/api/me/editions). Choisir une édition
+ * recharge la page sur celle-ci (?ligue=…&edition=…, cf. edition-session.js) ;
+ * son édition en cours revient à l'adresse simple.
+ */
+async function renderEditionPicker() {
+  const group = document.getElementById('editionFilter');
+  const select = document.getElementById('editionSelect');
+  if (!group || !select || !window.VersantEdition) return;
+  try {
+    const shown = await window.VersantEdition.ready;
+    const response = await fetch('/api/me/editions');
+    if (!response.ok) return;
+    const { editions } = await response.json();
+    if (!Array.isArray(editions) || editions.length === 0) return;
+    const keyOf = e => `${e.leagueId}/${e.editionId}`;
+    const current = shown ? `${shown.leagueId}/${shown.editionId}` : null;
+    const escape = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    select.innerHTML = editions.map(e => {
+      const label = `${e.leagueName} ${e.editionId}${e.ended ? '' : ' (en cours)'}`;
+      return `<option value="${escape(keyOf(e))}"${keyOf(e) === current ? ' selected' : ''}>${escape(label)}</option>`;
+    }).join('');
+    // Édition affichée absente de la liste (admin qui consulte une autre ligue) : on la montre quand même
+    if (current && !editions.some(e => keyOf(e) === current)) {
+      select.insertAdjacentHTML('afterbegin', `<option value="${escape(current)}" selected>${escape(CHALLENGE_CONFIG.fullName)}</option>`);
+    }
+    select.addEventListener('change', () => {
+      const chosen = editions.find(e => keyOf(e) === select.value);
+      if (!chosen) return;
+      const params = chosen.isDefault ? '' : `?ligue=${encodeURIComponent(chosen.leagueId)}&edition=${encodeURIComponent(chosen.editionId)}`;
+      window.location.href = `stats.html${params}`;
+    });
+    group.style.display = '';
+  } catch (error) {
+    console.warn('Menu des éditions indisponible :', error.message);
+  }
+}
+
 async function init() {
+  renderEditionPicker();
   const loader = document.getElementById('loadingScreen');
   const loadingText = document.getElementById('loadingText');
   const setStatus = (m) => { if (loadingText) loadingText.textContent = m; };

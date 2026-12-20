@@ -32,7 +32,7 @@
   <!-- DA Atelier (retirer la classe da-atelier de <html> pour revenir à l'ancienne DA) -->
   <link rel="stylesheet" href="css/da/tokens.css?v=20261124a">
   <link rel="stylesheet" href="css/da/base.css?v=20261114b">
-  <link rel="stylesheet" href="css/da/components.css?v=20261207a">
+  <link rel="stylesheet" href="css/da/components.css?v=20261220a">
   <link rel="stylesheet" href="css/da/pages.css?v=20261114d">
   <link rel="stylesheet" href="css/da/stats.css?v=20261123a">
     <!-- Icône de l'écran d'accueil (iPhone : raccourci ajouté depuis Safari) -->
@@ -85,6 +85,11 @@
   <!-- Barre de filtres sticky -->
   <div class="stats-filters" id="statsFilters" style="display:none;">
     <div class="stats-filters-inner">
+      <!-- Éditions jouées par le joueur (toutes ligues) : stats des années passées -->
+      <div class="filter-group" id="editionFilter" style="display:none;">
+        <label for="editionSelect">Édition</label>
+        <select id="editionSelect"></select>
+      </div>
       <div class="filter-group">
         <label for="athleteSelect">Athlète</label>
         <select id="athleteSelect">
@@ -425,7 +430,8 @@
   <!-- Module principal -->
   <script src="shared/team-formation.js?v=20260417"></script>
   <script src="shared/edition-rules.js?v=20261028d"></script>
-  <script src="shared/nav-notif.js?v=20261115a"></script>
-  <script type="module" src="js/stats.js?v=20261123b"></script>
+  <script src="shared/nav-notif.js?v=20261220a"></script>
+  <script src="shared/renewal-prompt.js?v=20261220a"></script>
+  <script type="module" src="js/stats.js?v=20261220a"></script>
 </body>
 </html>

@@ -19,9 +19,56 @@
  * league.json (waiting) et entrent dans la première édition à son lancement.
  * Lien admin (L59) : créé avec la ligue par le super-admin, il fait de son
  * utilisateur l'admin de la ligue ; il ne sert qu'une fois.
+ *
+ * Réinscription à l'édition suivante (fenêtre des pages joueurs) :
+ * GET  /api/me                renewal : la question à poser, ou null
+ * POST /api/me/renewal        { answer: yes | no | later, fromEditionId }
+ * GET  /api/me/editions       éditions jouées, toutes ligues (menu de la page Stats)
+ * Les réponses sont gardées dans league.json (renewals[édition quittée][joueur]).
+ * Un « oui » donné avant que l'admin lance l'édition suivante y inscrit le
+ * joueur au lancement (routes/leagues.js), comme s'il avait confirmé à temps.
  */
 
 const crypto = require('crypto');
+
+// La question se pose dans les 30 derniers jours de l'édition (ou après sa
+// fin), ou dès que l'admin a lancé la suivante.
+const RENEWAL_WINDOW_DAYS = 30;
+// « Je dois faire le point » : on repose la question 2 jours plus tard.
+const RENEWAL_REMIND_DAYS = 2;
+const RENEWAL_ANSWERS = ['yes', 'no', 'later'];
+
+/** Jours entre deux dates AAAA-MM-JJ (négatif si b est avant a). */
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+
+/**
+ * Réinscription à proposer au joueur, ou null : pas d'édition en cours, déjà
+ * inscrit à la suivante, ou trop tôt (fin dans plus de 30 jours et suivante
+ * pas encore lancée). pending : la fenêtre doit s'ouvrir (pas de réponse,
+ * rappel échu, ou « oui » donné avant un lancement qui ne l'a pas inscrit).
+ */
+function renewalState({ league, athleteId, current, nextEdition, toConfirm, today, now = new Date() }) {
+  if (!current || nextEdition) return null;
+  const target = toConfirm[0] || null;
+  const daysLeft = current.endDate ? daysBetween(today, current.endDate) : null;
+  if (!target && (daysLeft === null || daysLeft > RENEWAL_WINDOW_DAYS)) return null;
+  const record = league?.renewals?.[current.editionId]?.[String(athleteId)] || null;
+  const pending = !record
+    || (record.answer === 'later' && (!record.remindAt || record.remindAt <= now.toISOString()))
+    || (record.answer === 'yes' && !!target);
+  return {
+    leagueName: league?.name || null,
+    fromEditionId: current.editionId,
+    fromEndDate: current.endDate || null,
+    target: target
+      ? { editionId: target.editionId, startDate: target.startDate, endDate: target.endDate, started: !!target.startDate && target.startDate <= today }
+      : null,
+    answer: record?.answer || null,
+    answeredAt: record?.at || null,
+    remindAt: record?.remindAt || null,
+    pending
+  };
+}
 
 // Sans caractères ambigus (0/O, 1/I/L) ; saisi sans casse ni tiret
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -86,11 +133,14 @@ function registerAccountRoutes(app, { store, requireAuth, isLeagueAdmin, readAcc
     const current = started[started.length - 1] || mine[0] || null;
     const latest = mine[mine.length - 1] || null;
     const latestIndex = latest ? editions.findIndex(e => e.key === latest.key) : -1;
+    const nextEdition = latest && latest !== current ? latest : null;
+    const editionsToConfirm = editions.slice(latestIndex + 1);
     return {
       league: league ? { id: league.id, name: league.name } : { id: leagueId, name: leagueId },
       edition: current,
-      nextEdition: latest && latest !== current ? latest : null,
-      editionsToConfirm: editions.slice(latestIndex + 1)
+      nextEdition,
+      editionsToConfirm,
+      renewal: renewalState({ league, athleteId, current, nextEdition, toConfirm: editionsToConfirm, today })
     };
   }
 
@@ -127,6 +177,84 @@ function registerAccountRoutes(app, { store, requireAuth, isLeagueAdmin, readAcc
   }
   app.get('/api/me', requireAuth, me);
   app.get('/api/auth/me', requireAuth, me);
+
+  /**
+   * Réponse du joueur à la réinscription. « oui » : inscrit tout de suite si
+   * l'édition suivante est lancée (comme le bouton « Je participe »), sinon
+   * noté et appliqué au lancement. « non » : noté, la question ne revient
+   * plus (le dashboard permet de changer d'avis). « later » : reposée dans
+   * 2 jours. fromEditionId : l'édition que la fenêtre affichait ; si la
+   * situation a changé entre-temps, la réponse est refusée.
+   */
+  app.post('/api/me/renewal', requireAuth, async (req, res) => {
+    try {
+      const answer = req.body?.answer;
+      if (!RENEWAL_ANSWERS.includes(answer)) return res.status(400).json({ error: 'Réponse attendue : yes, no ou later' });
+      const info = await membership(req.athleteId);
+      if (!info.renewal) return res.status(409).json({ error: 'Aucune réinscription à faire pour l\'instant' });
+      const from = String(info.renewal.fromEditionId);
+      if (req.body?.fromEditionId != null && String(req.body.fromEditionId) !== from) {
+        return res.status(409).json({ error: 'La situation a changé : recharge la page' });
+      }
+
+      const now = new Date();
+      const record = { answer, at: now.toISOString() };
+      if (answer === 'later') record.remindAt = new Date(now.getTime() + RENEWAL_REMIND_DAYS * 86400000).toISOString();
+      const target = info.editionsToConfirm[0] || null;
+      if (answer === 'yes' && target) {
+        await store.addParticipant(target.key, req.athleteId, now.toISOString());
+        record.editionId = target.editionId;
+        if (onJoin) onJoin(target.key, req.athleteId);
+      }
+      await store.modifyLeague(info.league.id, league => {
+        league.renewals = league.renewals || {};
+        league.renewals[from] = { ...(league.renewals[from] || {}), [String(req.athleteId)]: record };
+        return league;
+      });
+      console.log(`Réinscription ${info.league.id} après ${from} : ${req.athleteId} répond ${answer}${record.editionId ? ` (inscrit à ${record.editionId})` : ''}`);
+
+      const updated = await membership(req.athleteId);
+      res.json({ success: true, answer, joined: record.editionId || null, renewal: updated.renewal, nextEdition: updated.nextEdition });
+    } catch (error) {
+      console.error('Erreur réinscription:', error);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
+  /**
+   * Éditions déjà commencées auxquelles le joueur participe ou a participé,
+   * toutes ligues confondues, de la plus récente à la plus ancienne : menu
+   * « Édition » de la page Stats. isDefault : celle que les pages affichent
+   * sans ?ligue= (son édition en cours).
+   */
+  app.get('/api/me/editions', requireAuth, async (req, res) => {
+    try {
+      const today = new Date().toLocaleDateString('sv-SE'); // AAAA-MM-JJ, heure de Paris (TZ du serveur)
+      const { edition: current } = await membership(req.athleteId);
+      const editions = [];
+      for (const league of await store.listLeagues()) {
+        for (const edition of await store.listLeagueEditions(league.id)) {
+          if (edition.startDate && edition.startDate > today) continue;
+          const participants = await store.listParticipants(edition.key);
+          if (!participants.some(p => String(p.id) === String(req.athleteId))) continue;
+          editions.push({
+            leagueId: edition.leagueId,
+            leagueName: league.name || edition.leagueId,
+            editionId: edition.editionId,
+            startDate: edition.startDate || null,
+            endDate: edition.endDate || null,
+            ended: !!edition.endDate && edition.endDate < today,
+            isDefault: !!current && current.key === edition.key
+          });
+        }
+      }
+      editions.sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
+      res.json({ editions });
+    } catch (error) {
+      console.error('Erreur éditions du joueur:', error);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
 
   /**
    * Vérification d'un code avant l'inscription (L55) : publique, ne renvoie

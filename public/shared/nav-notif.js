@@ -1,7 +1,7 @@
 /**
  * Pastille du lien Dashboard (#dashboardBadge), pour le joueur connecté
- * seulement : bonus des éliminés à choisir ou à jouer, ou nouvelle édition
- * à confirmer. Lecture seule.
+ * seulement : bonus des éliminés à choisir ou à jouer, nouvelle édition
+ * à confirmer, ou réinscription en attente de réponse. Lecture seule.
  */
 (function () {
   async function check() {
@@ -28,6 +28,7 @@
       if (choices?.hasChoice) return show('🎁', 'Tu as un bonus à choisir !');
       if (my?.bonus?.status === 'available') return show('!', 'Tu as un bonus à jouer !');
       if ((me?.editionsToConfirm?.length || 0) > 0) return show('!', 'Nouvelle édition : confirme ta participation !');
+      if (me?.renewal?.pending) return show('!', "Réinscription : dis-nous si tu repars l'an prochain");
       badge.style.display = 'none';
     } catch (err) {
       console.warn('Erreur vérification notifications:', err);

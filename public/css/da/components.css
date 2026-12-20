@@ -696,3 +696,123 @@ html.da-atelier:not(.pictos-v1) .picto--succes-skier { --pi: url("../../assets/p
 /* Multiplicateur : dessin un peu plus grand que les autres, ramené à 90 % de
    sa case (même place occupée, partout où il apparaît) */
 html.da-atelier .picto.picto--multiplicateur { -webkit-mask-size: 90% 90%; mask-size: 90% 90%; }
+
+/* ============================================
+   RÉINSCRIPTION (shared/renewal-prompt.js)
+   Une fiche posée au-dessus de la page, comme la confirmation de l'admin
+   (encre 1,5 px ; pas d'ombre : base.css les retire toutes), coiffée des
+   onglets F2 : l'année visée en
+   encre pleine, puis le titre. Note au stylo dans la marge, nom de
+   l'édition au marqueur. Hors DA : mêmes formes, couleurs de l'ancien site.
+   ============================================ */
+.renewal {
+  box-sizing: border-box;
+  width: min(540px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: #e2e8f0;
+  font: 400 15px/1.5 system-ui, sans-serif;
+}
+.renewal::backdrop { background: rgba(15, 23, 42, 0.7); }
+.renewal__tabs { display: flex; align-items: flex-end; }
+.renewal__num,
+.renewal__label {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #f97316;
+  border-bottom: 0;
+  font: 700 15px/1 monospace;
+}
+.renewal__num { background: #f97316; color: #0f172a; }
+.renewal__label { margin-left: -1.5px; background: #1e293b; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800; }
+.renewal__close {
+  width: 44px;
+  height: 44px;
+  margin: 0 0 6px auto;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: 400 26px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.renewal__card {
+  position: relative;
+  max-height: calc(100vh - 88px);
+  overflow: auto;
+  padding: 24px 24px 20px;
+  border: 1.5px solid #f97316;
+  background: #1e293b;
+}
+.renewal__note { position: absolute; top: 12px; right: 14px; margin: 0; transform: rotate(-4deg); font: 600 20px/1 cursive; color: #fdba74; }
+.renewal__title { margin: 0 0 12px; padding-right: 110px; font: 900 22px/1.25 system-ui, sans-serif; text-transform: uppercase; outline: none; }
+.renewal__text { margin: 0 0 8px; }
+.renewal__meta { margin: 0 0 18px; font: 700 11px/1.5 monospace; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
+.renewal__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.renewal__btn {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1.5px solid #f97316;
+  background: transparent;
+  color: inherit;
+  font: 700 12px/1.2 monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.renewal__btn--yes { background: linear-gradient(135deg, #f97316, #f43f5e); border-color: transparent; color: #fff; }
+.renewal__btn--later { grid-column: 1 / -1; border-style: dashed; }
+.renewal__hint { display: block; margin-top: 4px; font: 600 17px/1 cursive; letter-spacing: 0; text-transform: none; opacity: 0.85; }
+.renewal__btn:disabled { cursor: default; opacity: 0.55; }
+.renewal__btn[aria-busy="true"] { opacity: 1; }
+.renewal__error { min-height: 1.4em; margin: 10px 0 0; color: #f87171; }
+.renewal__error:empty { min-height: 0; margin: 0; }
+.renewal__done { margin: 0 0 16px; padding: 10px 12px; border-left: 3px solid #f97316; font-weight: 600; }
+.renewal__done + .renewal__actions { grid-template-columns: 1fr; }
+@media (max-width: 480px) {
+  .renewal__card { padding: 18px 14px 16px; }
+  .renewal__title { padding-right: 0; margin-top: 22px; font-size: 19px; }
+  .renewal__actions { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .renewal[open] { animation: renewal-in 0.28s cubic-bezier(0.25, 0.7, 0.2, 1); }
+  @keyframes renewal-in { from { opacity: 0; transform: translateY(14px) rotate(-0.6deg); } }
+}
+
+/* --- DA Atelier : papier, encre, marqueur, stylo --- */
+html.da-atelier .renewal { color: var(--ink); font: 400 15px/1.5 var(--f-sans); }
+html.da-atelier .renewal::backdrop { background: rgba(20, 18, 15, 0.55); }
+html.da-atelier :is(.renewal__num, .renewal__label) { border-color: var(--ink); }
+html.da-atelier .renewal__num { min-width: 48px; justify-content: center; background: var(--ink); color: var(--panel); font: 700 16px/1 var(--f-mono); }
+html.da-atelier .renewal__label { background: var(--panel); color: var(--ink); font: 800 15px/1.1 var(--f-sans); letter-spacing: 0.05em; }
+html.da-atelier .renewal__close { border-color: var(--ink); background: var(--panel); color: var(--ink); border-radius: 0; }
+html.da-atelier .renewal__close:hover { background: var(--accent-soft); color: var(--accent-text); }
+html.da-atelier .renewal__card { border-color: var(--ink); background: var(--panel); }
+/* Le titre reçoit le focus à l'ouverture (lecteurs d'écran) : pas de cadre orange */
+html.da-atelier .renewal__title:focus-visible { outline: none; }
+html.da-atelier .renewal__note { font: 600 24px/1 var(--f-hand); color: var(--pen); }
+html.da-atelier .renewal__title { font: 900 22px/1.25 var(--f-sans); color: var(--ink); }
+html.da-atelier .renewal__text strong { color: var(--ink); }
+html.da-atelier .renewal__meta { font: var(--lbl); letter-spacing: 0.12em; color: var(--sub); opacity: 1; }
+html.da-atelier .renewal__btn {
+  border-color: var(--ink);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font: 700 12px/1.2 var(--f-mono);
+}
+html.da-atelier .renewal__btn:hover:not(:disabled) { background: var(--accent-soft); }
+html.da-atelier .renewal__btn--yes { background: var(--ink); color: var(--panel); }
+html.da-atelier .renewal__btn--yes:hover:not(:disabled) { background: var(--accent-text); color: #fff; }
+html.da-atelier .renewal__hint { font: 600 19px/1 var(--f-hand); color: var(--pen); opacity: 1; }
+html.da-atelier .renewal__btn:focus-visible,
+html.da-atelier .renewal__close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html.da-atelier .renewal__error { color: var(--down); }
+html.da-atelier .renewal__done { border-left-color: var(--accent); color: var(--ink); }
