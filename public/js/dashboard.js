@@ -1246,6 +1246,9 @@ function showJokerConfirmModal(jokerId, joker, targetId = null, targetName = nul
 
   const modal = document.createElement('div');
   modal.className = 'joker-selection-modal';
+  // Bouton d'activation à impact (sakuga-vfx, public/vendor/sakuga-vfx/) :
+  // il s'écrase, s'inverse et une étoile éclate ; l'ancien bouton s'il manque.
+  const fancy = !!window.customElements?.get('sakuga-button');
 
   // Construire les options de timing
   let timingOptionsHtml = '';
@@ -1311,10 +1314,12 @@ if (canActivateNow) {
           </div>
         </div>
 
-        <button class="modal-confirm-btn">
+        ${fancy
+          ? `<sakuga-button class="joker-activate" intensite="sobre"><span class="btn-icon">${picto(jokerId, joker.icon)}</span> Activer le joker</sakuga-button>`
+          : `<button class="modal-confirm-btn">
           <span class="btn-icon">${picto(jokerId, joker.icon)}</span>
           Activer le joker
-        </button>
+        </button>`}
       </div>
     </div>
   `;
@@ -1336,7 +1341,11 @@ if (canActivateNow) {
   modal.querySelector('.modal-close-btn').onclick = () => modal.remove();
   modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
 
-  modal.querySelector('.modal-confirm-btn').onclick = async () => {
+  const confirmBtn = modal.querySelector('.joker-activate, .modal-confirm-btn');
+  let sending = false;
+  confirmBtn.onclick = async () => {
+    if (sending) return;
+    sending = true;
     try {
       const response = await authFetch(`${API_BASE}/jokers/use`, {
         method: 'POST',
@@ -1362,9 +1371,15 @@ if (canActivateNow) {
       const message = activateNow
         ? `${joker.name} activé pour ce round !`
         : `${joker.name} programmé pour le ${roundLabel(selectedRound).replace('Round', 'round')} !`;
+      // La coche se pose sur le bouton, puis la fenêtre se ferme : l'impact a le temps d'être vu
+      if (fancy) {
+        confirmBtn.done(0);
+        await new Promise(resolve => setTimeout(resolve, 900));
+      }
       showNotification(message, 'success');
       modal.remove();
     } catch (error) {
+      sending = false;
       if (error.message !== 'Session expirée' && error.message !== 'Non authentifié') {
         console.error('Erreur utilisation joker:', error);
         showNotification(error.message || 'Erreur lors de l\'activation', 'error');

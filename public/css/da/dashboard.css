@@ -348,3 +348,9 @@ html.da-view-other .joker-card { cursor: default; }
 /* Sous Brouillard : ni D+ ni activités, seul le joueur les voit */
 html.da-view-fogged .dashboard-card:is(:has(#totalElevation), :has(#activitiesList)) { display: none !important; }
 html.da-view-other .dashboard-card:has(#jokersGrid) > p { display: none; }
+
+/* --- Activation d'un joker : bouton à impact (sakuga-vfx) sur toute la largeur --- */
+sakuga-button.joker-activate { display: block; margin-top: 16px; }
+sakuga-button.joker-activate::part(button) { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+html.da-atelier sakuga-button.joker-activate::part(button) { min-height: 56px; font-size: 14px; }
+html.da-atelier sakuga-button.joker-activate .picto { width: 32px; height: 32px; }
