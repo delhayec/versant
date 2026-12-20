@@ -60,8 +60,23 @@ function inWindow(activity, window) {
   if (!window) return true;
   const date = String(activity.start_date || '');
   if (window.from && date < window.from) return false;
-  if (window.to && date > window.to) return false;
+  // to est une date (AAAA-MM-JJ) : tout le dernier jour en fait partie
+  if (window.to && date.slice(0, 10) > window.to) return false;
   return true;
+}
+
+/**
+ * Fenêtre d'activités d'une édition : celle d'edition.json ; sans date de fin
+ * (versant/2026, éditions lancées jusqu'ici), la fin de l'édition. Sinon les
+ * sorties de l'année suivante de ses joueurs (stockées une seule fois par
+ * utilisateur) entreraient dans sa vue.
+ */
+function windowOf(edition) {
+  const window = edition.info.activities || {};
+  if (window.to) return window;
+  const { CHALLENGE_CONFIG } = require('../shared-config');
+  const end = { ...CHALLENGE_CONFIG, ...(edition.info.config || {}) }.yearEndDate || null;
+  return { ...window, to: end };
 }
 
 function createEditionsStore({ dataDir = DATA_DIR } = {}) {
@@ -146,7 +161,7 @@ function createEditionsStore({ dataDir = DATA_DIR } = {}) {
     for (const userId of await participantIds(edition)) {
       const stored = await safeReadJSON(userFile(userId), []);
       for (const entry of stored) {
-        if (inWindow(entry.activity, edition.info.activities)) entries.push(entry);
+        if (inWindow(entry.activity, windowOf(edition))) entries.push(entry);
       }
     }
     entries.sort((a, b) => a.seq - b.seq);
@@ -383,7 +398,7 @@ function createEditionsStore({ dataDir = DATA_DIR } = {}) {
         for (const userId of new Set([...participants, ...byUser.keys()])) {
           const stored = await safeReadJSON(userFile(userId), []);
           // Hors fenêtre de l'édition : appartient à d'autres éditions, conservé tel quel
-          const outside = stored.filter(e => !inWindow(e.activity, edition.info.activities) && !kept.has(String(e.activity.id)));
+          const outside = stored.filter(e => !inWindow(e.activity, windowOf(edition)) && !kept.has(String(e.activity.id)));
           const updated = [...outside, ...(byUser.get(userId) || [])].sort((a, b) => a.seq - b.seq);
           if (JSON.stringify(updated) !== JSON.stringify(stored)) await safeWriteJSON(userFile(userId), updated);
         }

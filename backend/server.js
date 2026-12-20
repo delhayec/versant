@@ -1986,9 +1986,10 @@ app.post('/api/sync/:leagueId', async (req, res) => {
 const EDITION_GRACE_DAYS = 14; // après la fin : dernier gel, challenge des éliminés
 
 /**
- * Éditions traitées par les tâches planifiées : l'édition par défaut, toujours
- * (comme avant L33), et les autres une fois commencées, jusqu'à 14 jours après
- * leur fin.
+ * Éditions traitées par les tâches planifiées (synchro, gel) : celles qui ont
+ * commencé (l'édition par défaut, toujours), jusqu'à 14 jours après leur fin,
+ * le temps du dernier gel et du challenge des éliminés. Ensuite plus rien,
+ * édition par défaut comprise : versant-2026 s'arrête comme les autres.
  */
 async function activeEditions(now = new Date()) {
   const today = now.toISOString().split('T')[0];
@@ -2001,7 +2002,7 @@ async function activeEditions(now = new Date()) {
       const isDefault = edition.key === DEFAULT_EDITION.legacyId;
       const started = !edition.startDate || edition.startDate <= today;
       const notOver = !graceEnd || today <= graceEnd;
-      if (isDefault || (started && notOver)) editions.push(edition);
+      if ((isDefault || started) && notOver) editions.push(edition);
     }
   }
   return editions;
@@ -3624,6 +3625,7 @@ async function firstRoundToFreeze() {
     const data = await frozenResults.loadFrozenResultsRaw();
     const now = Date.now();
     for (let r = 1; r <= 500; r++) {
+      if (require('./shared-config').isRoundAfterEditionEnd(r, currentEdition().config)) return null; // édition finie
       const end = frozenResults.getRoundDates(r, currentEdition().config).end.getTime();
       if (end >= now) return null; // round pas terminé → les suivants non plus
       if (!data?.rounds?.[String(r)]?.frozen) return r;

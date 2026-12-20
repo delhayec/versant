@@ -250,6 +250,27 @@ function getRoundDates(roundNumber, config = editionConfig()) {
 }
 
 /**
+ * Fin de l'édition : dernier instant de yearEndDate, minuit local comme les
+ * bornes des rounds. null sans date de fin.
+ */
+function getEditionEnd(config = editionConfig()) {
+  const [y, m, d] = String(config.yearEndDate || '').split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d, 23, 59, 59, 999);
+}
+
+/**
+ * Round qui commence après la fin de l'édition : il n'existe pas, on ne le
+ * fige jamais (sinon le gel automatique continuerait l'édition au-delà de sa
+ * date de fin, l'année suivante comprise). Un round commencé avant la fin
+ * reste un round de l'édition.
+ */
+function isRoundAfterEditionEnd(roundNumber, config = editionConfig()) {
+  const end = getEditionEnd(config);
+  return !!end && getRoundDates(roundNumber, config).start.getTime() > end.getTime();
+}
+
+/**
  * Jour d'un round (1 = premier jour), en jours du calendrier (insensible aux
  * changements d'heure). Miroir de public/js/config.js::getDayInRound.
  */
@@ -543,6 +564,8 @@ function bonusIdsForEdition(config = editionConfig()) {
 
 module.exports = {
   CHALLENGE_CONFIG,
+  getEditionEnd,
+  isRoundAfterEditionEnd,
   SEASON_PLANNING,
   applySeasonPlanningOverrides,
   LEGACY_PLANNING,

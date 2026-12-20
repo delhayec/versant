@@ -27,7 +27,7 @@ const {
   EditionRules, mainPointsForEdition, bonusIdsForEdition,
   getGaugeObjectivePerPlayer, getGaugeTier,
   BONUS_IDS,
-  getRoundDates, getSeasonNumber, getRoundInSeason, getSeasonRoundCount,
+  getRoundDates, getSeasonNumber, getRoundInSeason, getSeasonRoundCount, isRoundAfterEditionEnd,
   isTeamSeason, getSeasonType, getTeamSettings, getTeamEliminatedPoints, getRoundsForTeamSeason,
   isDeadlineSeason, getMainPointsMultiplier
 } = require('./shared-config');
@@ -2033,6 +2033,7 @@ async function autoFreezeCompletedRounds(activities, athletes, jokerUsage, confi
   // faisait attendre le lendemain matin).
   const MAX_ROUNDS = 500; // garde-fou (≈ 73 rounds/an)
   for (let r = 1; r <= MAX_ROUNDS; r++) {
+    if (isRoundAfterEditionEnd(r, config)) break; // l'édition est finie : plus aucun round après sa date de fin
     const roundEnd = getRoundDates(r, config).end.getTime();
     if (roundEnd >= now) break; // ce round n'est pas encore terminé → les suivants non plus
     if (!data.rounds[String(r)]?.frozen) {
