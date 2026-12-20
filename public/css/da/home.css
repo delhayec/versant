@@ -1943,8 +1943,8 @@ html.da-atelier .standings-header > .jk { align-items: center; }
 html.da-atelier .standings-header > .jk .picto { width: 20px; height: 20px; vertical-align: 0; }
 html.da-atelier .standings-container .jk-count { font: 700 20px/1 var(--f-mono); color: var(--ink); }
 html.da-atelier .standings-container .jk-cell.is-empty .jk-count { color: var(--sub); font-weight: 400; }
-/* Notes de marge et étiquettes parlent des points : absentes en mode jokers */
-.standings-container.mode-jokers :is(.da-standings-note, .da-tag) { display: none !important; }
+/* Notes de marge, étiquettes et trait des joueurs au coude-à-coude parlent des points : absents en mode jokers */
+.standings-container.mode-jokers :is(.da-standings-note, .da-tag, .da-tag-line) { display: none !important; }
 
 /* Téléphone : une seule colonne « Jokers », les quatre dessins et leur nombre sur une ligne */
 @media (max-width: 899px) {
